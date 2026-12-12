@@ -255,7 +255,7 @@ const BGM=(()=>{const T={title:'bgm/title.mp3',prologue:'bgm/prologue.mp3',field
 function bgHide(){BGM.hide();SFX.suspend();const v=document.querySelector('#mov.on video');if(v)v.pause();}function bgShow(){const v=document.querySelector('#mov.on video');if(v){v.play().catch(()=>{});return;}BGM.show();SFX.resume();}
 /* ===== ムービー =====
    mov/<名前>.mp4 を置いて、MOVIES に名前を足すと、その場面で流れる。ないものは何もせずに先へ進む。 */
-const MOVIES=new Set(['op','timeslip','launch','betrayal','kekkai','final','ending']);
+const MOVIES=new Set(['op','timeslip','launch','betrayal','kekkai','climb','final','ending']);
 function movie(k){
   if(!MOVIES.has(k))return Promise.resolve();
   try{stopHold();}catch(e){}
@@ -1411,6 +1411,7 @@ async function taishoMemory(){
 }
 async function finalEvent(back){
   if(!S.f.ichizoFought){
+    if(!(S.mv||{}).climb)await movie('climb');
     await say(['火口のふち。赤黒い光の中に、ひとりの若者が立っていた。','キチノスケ|イチゾウ！','イチゾウ|……来たか、ハヤト。先生まで。','イチゾウ|大王は約束した。珠を渡せば、灰を止めると。','イチゾウ|鹿児島の人は、何百年も灰に苦しんできた。おいが終わらせる。それの何が悪か！','灰の大王の声|ククク……愚かな子よ。','灰の大王の声|珠の力さえあれば、約束など要らぬ。おまえの体ごと、いただこう！','イチゾウ|な……う、うあああああっ！','黒い灰が、イチゾウを呑みこんでいく――！']);
     const c=await choose('イチゾウを 止める？',[{t:'⚔ たたかう'},{t:'いったん下がる'}]);if(c){back();return;}
     const r=await battle([{...BOSS.ichizo}],{boss:'ichizo',onHalf:async({tap})=>{await tap('イチゾウ「ハヤト……おいを……止めてくれ……！」');}});
