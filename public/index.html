@@ -255,7 +255,7 @@ const BGM=(()=>{const T={title:'bgm/title.mp3',prologue:'bgm/prologue.mp3',field
 function bgHide(){BGM.hide();SFX.suspend();const v=document.querySelector('#mov.on video');if(v)v.pause();}function bgShow(){const v=document.querySelector('#mov.on video');if(v){v.play().catch(()=>{});return;}BGM.show();SFX.resume();}
 /* ===== ムービー =====
    mov/<名前>.mp4 を置いて、MOVIES に名前を足すと、その場面で流れる。ないものは何もせずに先へ進む。 */
-const MOVIES=new Set([]);
+const MOVIES=new Set(['op','timeslip','launch','betrayal','kekkai','ending']);
 function movie(k){
   if(!MOVIES.has(k))return Promise.resolve();
   try{stopHold();}catch(e){}
