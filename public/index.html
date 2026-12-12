@@ -50,6 +50,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #mov button.on{opacity:1}
 #movSkip{right:16px}#movSnd{left:16px;display:none}
 #ov{position:absolute;inset:0;z-index:20;display:none}
+.stb{display:inline-block;font-size:10px;padding:0 3px;border-radius:3px;margin-left:2px;color:#111;line-height:1.35;font-weight:700;vertical-align:1px}
+.foe .n .stb{font-size:11px}
 .up{color:#7dff7d}.dn{color:#ff7b7b}.eq0{color:#bbb}
 #ov.on{display:flex;flex-direction:column;justify-content:flex-end}
 #ov.mem{background:radial-gradient(#4a3418cc,#160e06f2)}
@@ -505,9 +507,9 @@ const DCOL={地理:'#2b7a4b',特産:'#b5652a',歴史:'#8a2f3a',文化:'#4a4a9a'}
 /* ================= 仲間・わざ・装備・道具 ================= */
 const CH={
  hayato:{n:'ハヤト',c:'#2b4c9c',hair:'#151515',b:[32,6,10,6,8],g:[9,2,3.2,2,2],sp:[[1,'jigen'],[6,'hayabusa'],[13,'sakura']],cls:'郷中の若者',w:'bokuto'},
- ichizo:{n:'イチゾウ',c:'#5a3d7a',hair:'#222',b:[24,14,7,4,7],g:[6,4,2.2,1.6,2],sp:[[1,'hansharo'],[5,'gunryaku'],[10,'gouka']],cls:'城下の秀才',w:'tessen'},
- okatsu:{n:'オカツ',c:'#b0405a',hair:'#2a1a12',b:[22,16,5,4,9],g:[5.5,4,1.8,1.6,2.4],sp:[[1,'inori'],[6,'yukemuri'],[10,'norito']],cls:'今和泉の巫女',w:'naginata'},
- toki:{n:'トキ',c:'#2f6b4a',hair:'#3a2414',b:[26,10,9,5,10],g:[7,3,3,1.8,2.5],sp:[[1,'hinawa'],[9,'hayago']],cls:'種子島の鉄砲撃ち',w:'hinawaju'},
+ ichizo:{n:'イチゾウ',c:'#5a3d7a',hair:'#222',b:[24,14,7,4,7],g:[6,4,2.2,1.6,2],sp:[[1,'hansharo'],[5,'gunryaku'],[7,'haikemuri'],[10,'gouka'],[12,'gentou']],cls:'城下の秀才',w:'tessen'},
+ okatsu:{n:'オカツ',c:'#b0405a',hair:'#2a1a12',b:[22,16,5,4,9],g:[5.5,4,1.8,1.6,2.4],sp:[[1,'inori'],[3,'kiyome'],[6,'yukemuri'],[8,'kagura'],[10,'norito'],[14,'oharae']],cls:'今和泉の巫女',w:'naginata'},
+ toki:{n:'トキ',c:'#2f6b4a',hair:'#3a2414',b:[26,10,9,5,10],g:[7,3,3,1.8,2.5],sp:[[1,'hinawa'],[5,'shibire'],[9,'hayago']],cls:'種子島の鉄砲撃ち',w:'hinawaju'},
  kichi:{n:'キチノスケ',c:'#3a3a3a',hair:'#111',b:[260,60,85,55,12],g:[0,0,0,0,0],sp:[[1,'keiten']],cls:'郷中の師匠',ai:1},
 };
 const SP={
@@ -522,6 +524,12 @@ const SP={
  norito:{n:'よみがえりの祝詞',mp:15,t:'revive',d:'たおれた仲間を生き返らせる。'},
  hinawa:{n:'火縄撃ち',mp:3,t:'pierce',pow:1.9,d:'種子島に伝わった火縄銃の一撃。守りを無視する。'},
  hayago:{n:'早合連射',mp:7,t:'all',pow:1.25,d:'「早合」は弾と火薬をひとまとめにした道具。敵全体を撃つ。'},
+ kiyome:{n:'清めの塩',mp:2,t:'cure1',d:'お清めの塩で、毒・マヒ・眠りなどの悪い状態をはらう。'},
+ kagura:{n:'神楽の舞',mp:4,t:'sleepall',d:'鹿児島の各地には、神にささげる古い神楽が伝わる。舞で敵をねむらせる。'},
+ oharae:{n:'大祓の祝詞',mp:6,t:'cureall',d:'味方全員の悪い状態を、まとめてはらい清める。'},
+ haikemuri:{n:'灰けむりの計',mp:4,t:'blindall',d:'桜島の灰を巻きあげて、敵全体の目をくらませる。'},
+ gentou:{n:'写真機の閃光',mp:5,t:'conf1',d:'斉彬は写真の研究もさせ、自分の写真も残した。まばゆい光で敵一体を混乱させる。'},
+ shibire:{n:'しびれ弾',mp:3,t:'para1',pow:1.1,d:'火薬に工夫をした弾。ダメージをあたえ、敵をしびれさせることがある。'},
  keiten:{n:'敬天愛人',mp:10,t:'healall',amt:120,d:'天を敬い、人を愛する。味方全員を大きく回復。'},
 };
 const EQ={
@@ -557,6 +565,10 @@ const ITEMS={
  mikan:{n:'桜島小みかん',p:60,hp:60,mp:10,t:'one',d:'「世界一小さいみかん」とも。HP+60 MP+10'},
  omamori:{n:'霧島のお守り',p:200,t:'revive',d:'たおれた仲間を生き返らせる。'},
  shirokuma:{n:'白くま',p:300,hp:999,t:'all',d:'練乳かき氷の鹿児島名物。味方全員のHPを全回復'},
+ dokudami:{n:'ドクダミ草',p:12,t:'cure',cures:['poison'],d:'昔から民間薬として使われてきた草。毒を消す。'},
+ horagai:{n:'ほら貝',p:30,t:'cureall',cures:['sleep','conf','blind'],d:'山伏が山で合図に吹いた貝のラッパ。味方全員の眠り・混乱・暗闇を治す。'},
+ kokutou:{n:'奄美の黒糖',p:25,hp:20,t:'cure',cures:['para'],d:'奄美の島々では、サトウキビから黒糖を作る。マヒを治し、HP+20。'},
+ wakimizu:{n:'霧島の湧き水',p:80,t:'cure',cures:['poison','sleep','conf','para','seal','blind'],d:'霧島山のふもとには、きれいな水がわく。悪い状態をすべて治す。'},
  tomoshibi:{n:'道しるべの灯',p:40,t:'escape',d:'迷宮の入口までもどれる。'},
 };
 const MON={
@@ -935,7 +947,7 @@ function draw(){
   hud();
 }
 function hud(){
-  $('#hud').innerHTML=S.party.map(m=>{const s=mst(m);return`<div class="win pc ${m.hp<=0?'dead':''}"><img class="pf" src="${face(m.id)}" alt="">${nm(m)}<br>H<b>${m.hp}</b> M<b>${m.mp}</b><br>Lv${m.lv}</div>`;}).join('');
+  $('#hud').innerHTML=S.party.map(m=>{const s=mst(m);return`<div class="win pc ${m.hp<=0?'dead':''}"><img class="pf" src="${face(m.id)}" alt="">${nm(m)}${m.st&&m.st.poison?'<span class="stb" style="background:#c78bff">毒</span>':''}<br>H<b>${m.hp}</b> M<b>${m.mp}</b><br>Lv${m.lv}</div>`;}).join('');
   $('#goal').textContent='▶ '+goal()+`　（${S.gold}文・珠${heldSeals()}/5）`;
 }
 function goal(){
@@ -974,7 +986,9 @@ async function move(d){
   const from=[{x:S.x,y:S.y},...S.trail.map(t=>({x:t.x,y:t.y}))];
   S.trail.unshift({x:S.x,y:S.y,dir:S.dir});S.trail.length=Math.min(S.trail.length,5);
   anim={t0:performance.now(),ms:150,from};
-  const px=S.x,py=S.y;S.x=nx;S.y=ny;S.steps++;SFX.step(S.map!=='field');draw();
+  const px=S.x,py=S.y;S.x=nx;S.y=ny;S.steps++;SFX.step(S.map!=='field');
+  if(S.steps%3===0){let hit=false;alive().forEach(m=>{if(m.st&&m.st.poison&&m.hp>1){m.hp=Math.max(1,m.hp-Math.max(1,Math.round(mst(m).mhp*.02)));hit=true;}});if(hit){hud();const st=document.getElementById('stage');if(st){st.style.boxShadow='inset 0 0 0 4px #a64dff';setTimeout(()=>st.style.boxShadow='',140);}}}
+  draw();
   if(S.map==='field'){
     const p=placeAt(nx,ny);
     if(p){stopHold();busy=true;await visit(p,px,py);busy=false;draw();return;}
@@ -1033,7 +1047,52 @@ function bmsg(t,ms=950){return new Promise(res=>{const el=$('#bmsg');el.innerHTM
 function btap(t){return new Promise(res=>{$('#bmsg').innerHTML=t+'<div class="nxt">▼</div>';const el=$('#bmsg');el.onclick=()=>{el.onclick=null;res();};});}
 function bcmd(opts){return new Promise(res=>{const el=$('#bcmd');el.innerHTML=opts.map((o,i)=>`<button data-i="${i}" class="${o.c||''}" ${o.dis?'disabled':''}>${o.t}</button>`).join('');
   el.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();SFX.sel();el.innerHTML='';res(+b.dataset.i);});});}
-async function battle(foes,opt={}){BGM.lock(opt.boss==='final'?'final':opt.boss?'boss':'battle');try{return await battleInner(foes,opt);}finally{BGM.unlock();}}
+/* ===== 状態異常 ===== */
+const ST={poison:{n:'毒',c:'#c78bff'},sleep:{n:'眠り',c:'#8fc4ff'},conf:{n:'混乱',c:'#ffb36b'},para:{n:'マヒ',c:'#ffe36a'},seal:{n:'封印',c:'#c9d1d9'},blind:{n:'暗闇',c:'#b0a090'}};
+const stB=x=>Object.keys(x.st||{}).filter(k=>x.st[k]&&ST[k]).map(k=>`<span class="stb" style="background:${ST[k].c}">${ST[k].n}</span>`).join('');
+/* 敵の行動パターン：[行動, 重み, 技の名前] */
+const BEH={
+ haidamari:[['atk',3],['blindall',1,'灰を もうもうと まきちらした']],
+ garappa:[['atk',3],['water',1,'水でっぽうを はなった'],['sleep1',1,'あやしい歌を うたった']],
+ haigarasu:[['atk',3],['blind1',1,'目を ねらって つついた'],['two',1,'すばやく 2回 つついた']],
+ sunamushi:[['atk',2],['sleepall',1,'あたたかい砂を どっさり かけた']],
+ unagi:[['atk',2],['para1',1,'ぬるぬると 巻きついた']],
+ inoshishi:[['atk',2],['charge',2,'もうれつな いきおいで つっこんできた']],
+ shirasu:[['atk',2],['blind1',1,'シラスの砂を はねあげた'],['guardup',1,'土に もぐって 身を まもった']],
+ tengu:[['atk',2],['wind',1,'羽うちわで つむじ風を おこした'],['conf1',1,'あやしく 羽うちわを ふった']],
+ onibi:[['atk',1],['fire1',2,'火の玉を はいた'],['firall',1,'硫黄の炎を ふきだした'],['poison1',1,'硫黄のけむりを はきかけた']],
+ ashigaru:[['atk',2],['two',1,'やりで 2回 ついてきた'],['powerup',1,'ゼンマイを まきなおした']],
+ rocket:[['atk',1],['firall',1,'ジェットを ふかした'],['conf1',1,'あやしい電波を 出した']],
+ borei:[['atk',2],['fire1',1,'火縄の弾を はなった'],['seal1',1,'のろいの言葉を つぶやいた']],
+ yakuzaru:[['atk',2],['steal',1,'すきを ついて'],['two',1,'2回 ひっかいた']],
+ kokedama:[['atk',2],['sleepall',1,'ねむりの胞子を まきちらした'],['heal',1,'苔で キズを いやした']],
+ yakushika:[['atk',2],['charge',2,'角で つきあげた']],
+ habu:[['atk',2],['poison1',2,'毒の牙で かみついた']],
+ komori:[['atk',2],['drain',2,'血を すった'],['conf1',1,'超音波を 出した']],
+ kenmun:[['atk',2],['conf1',2,'いたずらを しかけた'],['steal',1,'こっそり']],
+ golem:[['atk',2],['heavy',1,'岩の腕を ふりおろした'],['guardup',1,'体を 岩のように かためた']],
+ oni:[['atk',3],['crit',1],['powerup',1,'金棒を かまえて 力を ためている']],
+ tokage:[['atk',2],['firall',1,'溶岩の息を はいた'],['fire1',1,'火の玉を はいた']],
+ tsuru:[['atk',2],['blindall',1,'灰を まきあげて はばたいた'],['two',1,'くちばしで 2回 つついた']],
+ bontan:[['atk',2],['blind1',1,'すっぱい汁を とばした'],['heavy',1,'こん棒で なぐりつけた']],
+ imokko:[['atk',2],['blind1',1,'赤土を なげつけた'],['heal',1,'土の中で 元気を とりもどした']],
+ buri:[['atk',2],['charge',2,'体当たりを しかけた']],
+ takenoko:[['atk',2],['two',1,'すばやく 2回 ついた'],['conf1',1,'けむり玉を なげた']],
+ kinnezumi:[['atk',2],['steal',2,'すばやく']],
+};
+const BOSSB={
+ ikeda:[['atk',2],['sleepall',1,'深い水の底のような 歌を ひびかせた'],['para1',1,'長い体で しめつけた']],
+ tengu:[['atk',2],['confall',1,'大きな羽うちわで まどわしの風を おこした'],['wind',1,'つむじ風を おこした']],
+ karakuri:[['atk',2],['blindall',1,'黒いけむりを ふきだした'],['heavy',1,'鉄の腕を ふりおろした']],
+ kodama:[['atk',2],['sleepall',1,'千年の木の歌を うたった'],['paraall',1,'根っこで 足を からめとった'],['heal',1,'大地の力で キズを いやした']],
+ kenmun:[['atk',2],['confall',1,'みんなに いたずらを しかけた'],['steal',1,'こっそり']],
+ ichizo:[['atk',2],['sealall',1,'灰の呪文で 呪文を 封じた'],['poisonall',1,'黒い灰を ふりまいた']],
+ takakuma:[['atk',2],['blindall',1,'シラスの砂ぼこりを まきあげた'],['para1',1,'長い体で しめつけた']],
+ final:[['atk',2],['poisonall',1,'毒の灰を ふりまいた'],['sealall',1,'灰の呪いを かけた'],['powerup',1,'火山の力を ためている']],
+};
+const bossB=id=>BOSSB[id]||(id&&id.startsWith('m_')?[['atk',2],['confall',1,'時のゆがみを ひろげた'],['fire1',1,'ゆがんだ光を はなった']]:[['atk',2],['poison1',1,'毒の一撃を くりだした'],['blind1',1,'目くらましを しかけた']]);
+function wpick(list){const sum=list.reduce((a,x)=>a+x[1],0);let r=rnd()*sum;for(const x of list){r-=x[1];if(r<=0)return x;}return list[0];}
+async function battle(foes,opt={}){BGM.lock(opt.boss==='final'?'final':opt.boss?'boss':'battle');try{return await battleInner(foes,opt);}finally{BGM.unlock();S.party.forEach(m=>{m.st=m.st&&m.st.poison&&m.hp>0?{poison:1}:{};});try{hud();}catch(e){}}}
 async function battleInner(foes,opt={}){
   SFX.encounter();show('<div class="trans"></div>');await sleep(780);
   const F=foes.map(f=>({...f,mhp:f.hp}));
@@ -1042,8 +1101,8 @@ async function battleInner(foes,opt={}){
   show(`<div class="bt"><div id="fxl"></div><div class="pst" id="pst"></div><div class="foes" id="foes"></div><div class="win bmsg" id="bmsg"></div><div class="win bcmd" id="bcmd"></div></div>`);
   ov.onclick=null;
   const R=()=>{
-    $('#pst').innerHTML=S.party.map((m,pi)=>{const s=mst(m);return`<div id="pc${pi}" class="win pc ${m.hp<=0?'dead':m.hp<s.mhp/4?'hurt':''} ${act===m?'act':''}"><img class="pf" src="${face(m.id)}" alt="">${nm(m)}<br>H ${m.hp}<br>M ${m.mp}</div>`;}).join('');
-    $('#foes').innerHTML=F.map((f,i)=>`<div class="foe ${opt.boss?'boss':''} ${f.hp<=0?'dead':''}" id="f${i}">${f.mi?`<img class="mimg" style="height:${opt.boss?290:F.length>1?(F.length>2?120:150):200}px${f.tint?';filter:'+f.tint:''}" src="img/m_${f.mi}.webp" alt="${f.n}">`:f.img?`<img class="bimg ${f.corrupt?'corrupt':''}" src="${f.img}" alt="${f.n}">`:`<div class="e">${f.e}</div>`}<div class="n">${f.dn}</div></div>`).join('');hud();};
+    $('#pst').innerHTML=S.party.map((m,pi)=>{const s=mst(m);return`<div id="pc${pi}" class="win pc ${m.hp<=0?'dead':m.hp<s.mhp/4?'hurt':''} ${act===m?'act':''}"><img class="pf" src="${face(m.id)}" alt="">${nm(m)}${stB(m)}<br>H ${m.hp}<br>M ${m.mp}</div>`;}).join('');
+    $('#foes').innerHTML=F.map((f,i)=>`<div class="foe ${opt.boss?'boss':''} ${f.hp<=0?'dead':''}" id="f${i}">${f.mi?`<img class="mimg" style="height:${opt.boss?290:F.length>1?(F.length>2?120:150):200}px${f.tint?';filter:'+f.tint:''}" src="img/m_${f.mi}.webp" alt="${f.n}">`:f.img?`<img class="bimg ${f.corrupt?'corrupt':''}" src="${f.img}" alt="${f.n}">`:`<div class="e">${f.e}</div>`}<div class="n">${f.dn}${stB(f)}</div></div>`).join('');hud();};
   const aliveF=()=>F.filter(f=>f.hp>0);
   const fx=f=>{const e=$('#f'+F.indexOf(f));if(e){e.classList.remove('hit');void e.offsetWidth;e.classList.add('hit');}};
   const btEl=()=>ov.querySelector('.bt');
@@ -1074,25 +1133,35 @@ async function battleInner(foes,opt={}){
     while(true){
       act=m;R();$('#bmsg').innerHTML=`${nm(m)}は どうする？`;
       const sps=spellsOf(m);
-      const c=await bcmd([{t:'たたかう'},{t:'じゅもん',dis:!sps.length},{t:'どうぐ'},{t:'ぼうぎょ'}]);
+      const sealed=m.st&&m.st.seal;const c=await bcmd([{t:'たたかう'},{t:sealed?'じゅもん（封印）':'じゅもん',dis:!sps.length||sealed},{t:'どうぐ'},{t:'ぼうぎょ'}]);
       if(c===0){const t=await pickFoe();if(t)return{k:'atk',m,t};}
       else if(c===1){const i=await bcmd([...sps.map(k=>({t:`${SP[k].n} ${SP[k].mp}`,c:'w',dis:m.mp<SP[k].mp})),{t:'もどる',c:'w'}]);if(i>=sps.length)continue;
         const sp=SP[sps[i]];let t=null;
-        if(sp.t==='one'||sp.t==='mone'||sp.t==='pierce'){t=await pickFoe();if(!t)continue;}
-        else if(sp.t==='heal1'){t=await pickAlly(false);if(!t)continue;}
+        if(sp.t==='one'||sp.t==='mone'||sp.t==='pierce'||sp.t==='conf1'||sp.t==='para1'){t=await pickFoe();if(!t)continue;}
+        else if(sp.t==='heal1'||sp.t==='cure1'){t=await pickAlly(false);if(!t)continue;}
         else if(sp.t==='revive'){t=await pickAlly(true);if(!t){if(!S.party.some(x=>x.hp<=0)){await bmsg('たおれた仲間はいない。',700);}continue;}}
         return{k:'sp',m,s:sps[i],t};}
       else if(c===2){const ks=Object.keys(S.items).filter(k=>S.items[k]>0&&ITEMS[k].t!=='escape'&&ITEMS[k].t!=='key');if(!ks.length){await bmsg('使える どうぐが ない。',700);continue;}
         const i=await bcmd([...ks.map(k=>({t:`${ITEMS[k].n}×${S.items[k]}`,c:'w'})),{t:'もどる',c:'w'}]);if(i>=ks.length)continue;
-        const it=ITEMS[ks[i]];let t=null;if(it.t==='one'){t=await pickAlly(false);if(!t)continue;}if(it.t==='revive'){t=await pickAlly(true);if(!t)continue;}
+        const it=ITEMS[ks[i]];let t=null;if(it.t==='one'||it.t==='cure'){t=await pickAlly(false);if(!t)continue;}if(it.t==='revive'){t=await pickAlly(true);if(!t)continue;}
         return{k:'item',m,it:ks[i],t};}
       else return{k:'guard',m};
     }
   }
-  function aiAct(m){const s=mst(m);const low=alive().some(x=>x.hp<mst(x).mhp*.45);if(low&&m.mp>=SP.keiten.mp)return{k:'sp',m,s:'keiten'};return{k:'atk',m,t:aliveF()[0]};}
+  function aiAct(m){const s=mst(m);const low=alive().some(x=>x.hp<mst(x).mhp*.45);if(low&&m.mp>=SP.keiten.mp&&!(m.st&&m.st.seal))return{k:'sp',m,s:'keiten'};return{k:'atk',m,t:aliveF()[0]};}
   async function doAct(a){
-    const m=a.m;if(m.hp<=0)return;const s=mst(m);
+    const m=a.m;if(m.hp<=0)return;const s=mst(m);m.st=m.st||{};
+    if(m.st.sleep){if(--m.st.sleep>0){await bmsg(`${nm(m)}は ねむっている……`,750);return;}delete m.st.sleep;R();await bmsg(`${nm(m)}は 目を さました！`,650);}
+    if(m.st.para){if(--m.st.para>0){await bmsg(`${nm(m)}は しびれて うごけない！`,750);return;}delete m.st.para;R();await bmsg(`${nm(m)}の しびれが とれた！`,650);}
+    if(m.st.conf){if(--m.st.conf<=0){delete m.st.conf;R();await bmsg(`${nm(m)}は 正気に もどった！`,650);}
+      else{const pool=[...aliveF(),...alive().filter(x=>x!==m)];const t=pick(pool);const isF=F.includes(t);
+        let d=isF?mt(t,dmgF(s.atk,t.def)):dmgF(s.atk,mst(t).def);await bmsg(`${nm(m)}は こんらんしている！`,600);
+        if(isF){t.hp-=d;R();SFX.hit();FX.slash(t);FX.num(fe(t),d);await bmsg(`${t.dn}に ${d}のダメージ！`,800);if(t.hp<=0){R();SFX.kill();await bmsg(`${t.dn}を たおした！`,700);}}
+        else{t.hp=Math.max(0,t.hp-d);R();SFX.hurt();hurtFx(t,d);await bmsg(`なんと ${nm(t)}を こうげきした！<br>${nm(t)}は ${d}のダメージを うけた！`);if(t.hp<=0){t.st={};await bmsg(`${nm(t)}は たおれた！`,800);}}
+        return;}}
     if(a.k==='guard')return;
+    if(a.k==='atk'&&m.st.blind&&rnd()<.5){await bmsg(`${nm(m)}の こうげき！<br>しかし 目が くらんで はずれた！`);return;}
+    if(a.k==='sp'&&m.st.seal){await bmsg(`${nm(m)}は じゅもんを となえようとした！<br>しかし 呪文は 封じられている！`);return;}
     if(a.k==='atk'){let t=a.t&&a.t.hp>0?a.t:aliveF()[0];if(!t)return;
       if(rnd()<1/14){// 会心の一撃：守りを無視して大ダメージ。金色の魔物も一撃でたおせる
         const d=t.metal?t.hp:Math.round(s.atk*buff*(1.15+rnd()*.25));await bmsg(`${nm(m)}の こうげき！`,450);
@@ -1104,6 +1173,8 @@ async function battleInner(foes,opt={}){
       await bmsg(`${nm(m)}の こうげき！<br>${t.dn}に ${d}のダメージ！`);if(t.hp<=0){R();SFX.kill();await bmsg(`${t.dn}を たおした！`,700);}return;}
     if(a.k==='item'){const it=ITEMS[a.it];if(!S.items[a.it])return;S.items[a.it]--;
       if(it.t==='revive'){if(a.t.hp>0){await bmsg(`${nm(m)}は ${it.n}を つかった！<br>しかし こうかが なかった。`);return;}a.t.hp=Math.round(mst(a.t).mhp/2);R();SFX.heal();FX.heal(a.t,'復活');await bmsg(`${nm(m)}は ${it.n}を つかった！<br>${nm(a.t)}が 生きかえった！`);return;}
+      if(it.t==='cure'||it.t==='cureall'){const ts=it.t==='cureall'?alive():[a.t.hp>0?a.t:m];let any=false;ts.forEach(t=>{t.st=t.st||{};it.cures.forEach(k=>{if(t.st[k]){delete t.st[k];any=true;}});if(it.hp){t.hp=Math.min(mst(t).mhp,t.hp+it.hp);any=true;}});R();SFX.heal();ts.forEach(t=>FX.heal(t,'✓'));
+        await bmsg(`${nm(m)}は ${it.n}を つかった！<br>${any?(it.t==='cureall'?'みんなの':nm(ts[0])+'の')+' 体が 楽になった！':'しかし こうかが なかった。'}`);return;}
       if(it.t==='all'){alive().forEach(x=>{x.hp=mst(x).mhp;});R();SFX.heal();alive().forEach(x=>FX.heal(x,'全快'));await bmsg(`${nm(m)}は ${it.n}を くばった！<br>みんなの HPが 全回復した！`);return;}
       const t=a.t.hp>0?a.t:m;if(it.hp)t.hp=Math.min(mst(t).mhp,t.hp+it.hp);if(it.mp)t.mp=Math.min(mst(t).mmp,t.mp+it.mp);R();SFX.heal();FX.heal(t,it.hp?'+'+Math.min(it.hp,999):'MP');await bmsg(`${nm(m)}は ${it.n}を つかった！<br>${nm(t)}は 元気を とりもどした。`);return;}
     const sp=SP[a.s];
@@ -1114,23 +1185,78 @@ async function battleInner(foes,opt={}){
       t.hp-=d;R();if(sp.t==='pierce'){SFX.shot();FX.shot(t);}else if(sp.t==='mone'){SFX.fire();FX.fire(t);FX.flash('#ff7a2a66');}else{SFX.hit();FX.cross(t);FX.flash('#ffffff55');}FX.num(fe(t),d,'#ffe36a');await bmsg(`${nm(m)}の ${sp.n}！<br>${t.dn}に ${d}のダメージ！`);if(t.hp<=0){R();SFX.kill();await bmsg(`${t.dn}を たおした！`,700);}return;}
     if(sp.t==='all'||sp.t==='mall'){const lines=[];for(const t of aliveF()){const d=mt(t,sp.t==='mall'?Math.round((sp.mag+m.lv*2.5)*(.9+rnd()*.2)):dmgF(s.atk*buff*sp.pow,t.def),sp.t==='mall');t.hp-=d;lines.push([t,d]);}R();if(sp.t==='mall'){SFX.fire();FX.flash('#ff7a2a77');}else{SFX.multi();FX.flash('#ffffff66');}FX.quake();lines.forEach(([t,d],i)=>setTimeout(()=>{if(sp.t==='mall')FX.fire(t);else if(m.id==='toki')FX.shot(t);else FX.cross(t);FX.num(fe(t),d,'#ffe36a');},i*120));
       await bmsg(`${nm(m)}の ${sp.n}！<br>${lines.map(([t,d])=>`${t.dn}に ${d}`).join('、')}のダメージ！`,1300);const dd=F.filter(f=>f.hp<=0&&!f._d);dd.forEach(f=>f._d=1);if(dd.length){SFX.kill();}if(dd.length)await bmsg(dd.map(f=>f.dn).join('、')+'を たおした！',700);return;}
+    if(sp.t==='cure1'||sp.t==='cureall'){const ts=sp.t==='cureall'?alive():[a.t.hp>0?a.t:m];let any=false;ts.forEach(t=>{if(t.st&&Object.keys(t.st).some(k=>t.st[k]))any=true;t.st={};});R();SFX.heal();ts.forEach(t=>FX.heal(t,'✓'));FX.flash('#ffffff33');
+      await bmsg(`${nm(m)}の ${sp.n}！<br>${any?(sp.t==='cureall'?'みんなの':nm(ts[0])+'の')+' 悪い状態が はらわれた！':'しかし こうかが なかった。'}`);return;}
+    if(sp.t==='sleepall'||sp.t==='blindall'){const k=sp.t==='sleepall'?'sleep':'blind';const ok=[],ng=[];for(const t of aliveF()){(inflictF(t,k,sp.t==='sleepall'?.6:.7)?ok:ng).push(t.dn);}R();SFX.buff();FX.flash(k==='sleep'?'#8fc4ff44':'#77777766');
+      await bmsg(`${nm(m)}の ${sp.n}！<br>${ok.length?ok.join('、')+(k==='sleep'?'は ねむってしまった！':'は 目が くらんだ！'):'しかし きかなかった！'}`,1200);return;}
+    if(sp.t==='conf1'){const t=a.t&&a.t.hp>0?a.t:aliveF()[0];if(!t)return;FX.flash('#ffffffbb');SFX.buff();const ok=inflictF(t,'conf',.75);R();await bmsg(`${nm(m)}の ${sp.n}！<br>${ok?t.dn+'は こんらんした！':'しかし '+t.dn+'には きかなかった！'}`);return;}
+    if(sp.t==='para1'){const t=a.t&&a.t.hp>0?a.t:aliveF()[0];if(!t)return;const d=mt(t,dmgF(s.atk*buff*sp.pow,t.def));t.hp-=d;SFX.shot();FX.shot(t);FX.num(fe(t),d,'#ffe36a');const ok=t.hp>0&&inflictF(t,'para',.5);R();
+      await bmsg(`${nm(m)}の ${sp.n}！<br>${t.dn}に ${d}のダメージ！${ok?'<br>'+t.dn+'は しびれて うごけなくなった！':''}`);if(t.hp<=0){R();SFX.kill();await bmsg(`${t.dn}を たおした！`,700);}return;}
     if(sp.t==='buff'){buff=Math.min(1.6,buff+.3);SFX.buff();alive().forEach(x=>FX.glow(x));FX.flash('#ffd86b44');await bmsg(`${nm(m)}の ${sp.n}！<br>みんなの こうげき力が あがった！`);return;}
     if(sp.t==='heal1'){const t=a.t.hp>0?a.t:m;const hv=sp.amt+m.lv*2;t.hp=Math.min(mst(t).mhp,t.hp+hv);R();SFX.heal();FX.heal(t,'+'+hv);await bmsg(`${nm(m)}の ${sp.n}！<br>${nm(t)}の キズが かいふくした！`);return;}
     if(sp.t==='healall'){alive().forEach(t=>{t.hp=Math.min(mst(t).mhp,t.hp+sp.amt+m.lv*2);});R();SFX.heal();alive().forEach(t=>FX.heal(t,'+'+(sp.amt+m.lv*2)));FX.flash('#7dffa833');await bmsg(`${nm(m)}の ${sp.n}！<br>みんなの キズが かいふくした！`);return;}
     if(sp.t==='revive'){if(a.t.hp>0){await bmsg(`${nm(m)}の ${sp.n}！<br>しかし こうかが なかった。`);return;}a.t.hp=Math.round(mst(a.t).mhp*.6);R();SFX.heal();FX.heal(a.t,'復活');FX.flash('#ffffff55');await bmsg(`${nm(m)}の ${sp.n}！<br>${nm(a.t)}が 生きかえった！`);}
   }
+  // 状態異常をかける（敵へ）
+  function inflictF(t,k,ch){if(t.hp<=0||t.metal)return false;let r=ch;if(opt.boss){if(opt.boss==='final'&&['sleep','para','conf'].includes(k))return false;r*=.3;}if(rnd()>=r)return false;t.st=t.st||{};t.st[k]=k==='poison'?1:k==='seal'?4:k==='blind'?3:2+Math.floor(rnd()*2);return true;}
+  // 状態異常をかける（味方へ）
+  function inflictP(t,k,ch){if(t.hp<=0)return false;t.st=t.st||{};if(t.st[k])return false;let r=ch;if(t.guard)r*=.5;if(CH[t.id].ai)r*=.5;if(rnd()>=r)return false;t.st[k]=k==='poison'?1:k==='seal'?4:k==='blind'?3:2+Math.floor(rnd()*2);return true;}
+  const SMSG={poison:'は 毒に おかされた！',sleep:'は ねむってしまった！',conf:'は こんらんした！',para:'は しびれて うごけなくなった！',seal:'は 呪文を 封じられた！',blind:'は 目が くらんだ！'};
+  async function foeHit(f,t,mul,o={}){// 物理こうげき1回
+    if(f.st&&f.st.blind&&rnd()<.5){await bmsg(`${f.dn}の こうげきは はずれた！`,750);return;}
+    if(o.miss&&rnd()<o.miss){await bmsg(`${nm(t)}は ひらりと かわした！`,750);return;}
+    let d=o.crit?Math.round(f.atk*1.5*(.95+rnd()*.15)):dmgF(f.atk*mul*(f.pw?2:1),mst(t).def*(o.pierce||1));f.pw=0;if(t.guard)d=Math.ceil(d/2);
+    t.hp=Math.max(0,t.hp-d);R();o.crit?(FX.flash('#ff3b1f88'),SFX.big()):SFX.hurt();FX.quake();hurtFx(t,d);
+    if(o.drain){f.hp=Math.min(f.mhp,f.hp+Math.ceil(d/2));R();}
+    await bmsg(`${o.pre||''}${nm(t)}は ${d}のダメージを うけた！${o.drain?'<br>'+f.dn+'は 元気を すいとった！':''}`);
+    if(t.hp>0&&t.st&&t.st.sleep&&rnd()<.5){delete t.st.sleep;R();await bmsg(`${nm(t)}は 目を さました！`,650);}}
   async function foeAct(f){
-    if(f.hp<=0)return;
+    if(f.hp<=0)return;f.st=f.st||{};
     if(f.metal&&rnd()<.38){f.hp=0;f.fled=1;R();await bmsg(`${f.dn}は にげだした！`,900);return;}
+    if(f.st.sleep){if(--f.st.sleep>0){await bmsg(`${f.dn}は ねむっている……`,700);return;}delete f.st.sleep;R();await bmsg(`${f.dn}は 目を さました！`,600);}
+    if(f.st.para){if(--f.st.para>0){await bmsg(`${f.dn}は しびれて うごけない！`,700);return;}delete f.st.para;R();await bmsg(`${f.dn}の しびれが とれた！`,600);}
+    if(f.st.conf){if(--f.st.conf<=0){delete f.st.conf;R();await bmsg(`${f.dn}は 正気に もどった！`,600);}
+      else{const others=aliveF().filter(x=>x!==f);if(others.length&&rnd()<.6){const t=pick(others);const d=Math.max(1,dmgF(f.atk,t.def));t.hp-=d;R();fx(t);FX.num(fe(t),d);await bmsg(`${f.dn}は こんらんしている！<br>なかまの ${t.dn}に ${d}のダメージ！`);if(t.hp<=0){R();SFX.kill();await bmsg(`${t.dn}は たおれた！`,700);}return;}
+        if(rnd()<.5){await bmsg(`${f.dn}は こんらんして ふしぎな おどりを おどっている！`,900);return;}}}
     const n=f.two?2:1;
     for(let k=0;k<n;k++){
       const al=alive();if(!al.length)return;
-      const big=(opt.boss&&turn%3===0&&k===0)||(f.sp===1&&rnd()<.3);
+      const big=(opt.boss&&turn%3===0&&k===0);
       if(big){const lines=[];for(const t of al){let d=dmgF(f.atk*.7,mst(t).def*.6);if(t.guard)d=Math.ceil(d/2);t.hp=Math.max(0,t.hp-d);lines.push(`${nm(t)}に ${d}`);t._d=d;}R();SFX.big();FX.flash('#ff3b1f66');FX.quake();al.forEach(t=>hurtFx(t,t._d));
         await bmsg(`${f.dn}の ${typeof f.sp==='string'?f.sp:'火の息'}！<br>${lines.join('、')}のダメージ！`,1300);}
-      else{const t=pick(al);let d=dmgF(f.atk,mst(t).def);if(t.guard)d=Math.ceil(d/2);t.hp=Math.max(0,t.hp-d);R();SFX.hurt();FX.quake();hurtFx(t,d);await bmsg(`${f.dn}の こうげき！<br>${nm(t)}は ${d}のダメージを うけた！`);}
-      const dead=al.filter(t=>t.hp<=0);if(dead.length)await bmsg(dead.map(nm).join('、')+'は たおれた！',800);
+      else{
+        const L=opt.boss?bossB(opt.boss):(BEH[f.mi]||[['atk',1]]);let [kind,,wn]=wpick(L);
+        if(kind==='heal'&&f.hp>f.mhp*.6)kind='atk';
+        if(kind==='guardup'&&f.gu)kind='atk';
+        if(kind==='powerup'&&f.pw)kind='atk';
+        const t=pick(al);
+        const stm=kind.match(/^(poison|sleep|conf|para|seal|blind)(1|all)$/);
+        if(stm){const [,sk,rng]=stm;const ts=rng==='all'?al:[t];SFX.buff();FX.flash({poison:'#a64dff44',sleep:'#6aa8ff44',conf:'#ff9a3c44',para:'#ffd84a44',seal:'#ffffff44',blind:'#44444488'}[sk]);
+          const ok=ts.filter(x=>inflictP(x,sk,rng==='all'?.45:.7));R();
+          await bmsg(`${f.dn}は ${wn||'ふしぎな わざを つかった'}！<br>${ok.length?ok.map(nm).join('、')+SMSG[sk]:'しかし だれにも きかなかった！'}`,1150);}
+        else if(kind==='two'){await bmsg(`${f.dn}は ${wn}！`,550);for(let j=0;j<2;j++){const al2=alive();if(!al2.length)break;await foeHit(f,pick(al2),.75);}}
+        else if(kind==='charge')await foeHit(f,t,1.45,{miss:.25,pre:`${f.dn}は ${wn}！<br>`});
+        else if(kind==='heavy')await foeHit(f,t,1.6,{miss:.15,pre:`${f.dn}は ${wn}！<br>`});
+        else if(kind==='crit'){FX.flash('#ff3b1f55');await bmsg(`${f.dn}の こうげき！`,450);await foeHit(f,t,1,{crit:1,pre:'<b style="color:#ff6b6b">痛恨の一撃！</b><br>'});}
+        else if(kind==='drain')await foeHit(f,t,1,{drain:1,pre:`${f.dn}は ${wn}！<br>`});
+        else if(kind==='fire1'||kind==='water'){let d=dmgF(f.atk*.95,mst(t).def*.2);if(t.guard)d=Math.ceil(d/2);t.hp=Math.max(0,t.hp-d);R();kind==='fire1'?SFX.fire():SFX.hurt();FX.flash(kind==='fire1'?'#ff7a2a44':'#4aa8ff44');hurtFx(t,d);await bmsg(`${f.dn}は ${wn}！<br>${nm(t)}は ${d}のダメージを うけた！`);}
+        else if(kind==='firall'||kind==='wind'){const lines=[];for(const x of al){let d=dmgF(f.atk*.6,mst(x).def*.25);if(x.guard)d=Math.ceil(d/2);x.hp=Math.max(0,x.hp-d);x._d=d;lines.push(`${nm(x)}に ${d}`);}R();kind==='firall'?SFX.fire():SFX.multi();FX.flash(kind==='firall'?'#ff7a2a66':'#ffffff44');FX.quake();al.forEach(x=>hurtFx(x,x._d));await bmsg(`${f.dn}は ${wn}！<br>${lines.join('、')}のダメージ！`,1300);}
+        else if(kind==='heal'){const v=Math.round(f.mhp*.3);f.hp=Math.min(f.mhp,f.hp+v);R();SFX.heal();await bmsg(`${f.dn}は ${wn}！<br>${f.dn}の キズが かいふくした！`);}
+        else if(kind==='guardup'){f.gu=1;f.def=Math.round(f.def*1.6);SFX.buff();await bmsg(`${f.dn}は ${wn}！<br>${f.dn}の 守りが あがった！`);}
+        else if(kind==='powerup'){f.pw=1;SFX.buff();FX.flash('#ff3b1f33');await bmsg(`${f.dn}は ${wn}！`);}
+        else if(kind==='steal'){const g=Math.min(S.gold,Math.round(5+f.atk*.8*rnd()+3));if(g>0){S.gold-=g;f.gold+=g;SFX.hurt();await bmsg(`${f.dn}は ${wn} お金を ぬすんだ！<br>${g}文 とられた！`);}else await foeHit(f,t,1,{pre:`${f.dn}の こうげき！<br>`});}
+        else await foeHit(f,t,1,{pre:`${f.dn}の こうげき！<br>`});
+      }
+      const dead=al.filter(t=>t.hp<=0);dead.forEach(t=>t.st={});if(dead.length)await bmsg(dead.map(nm).join('、')+'は たおれた！',800);
     }
+  }
+  // ターンの終わり：毒のダメージ、封印・目つぶしの時間
+  async function endRound(){
+    const lines=[];
+    for(const m of alive()){if(m.st&&m.st.poison){const d=Math.max(2,Math.round(mst(m).mhp*.08));m.hp=Math.max(0,m.hp-d);hurtFx(m,d);lines.push(`${nm(m)}は 毒で ${d}のダメージ！`);if(m.hp<=0){m.st={};lines.push(`${nm(m)}は たおれた！`);}}}
+    for(const f of aliveF()){if(f.st&&f.st.poison){const d=Math.max(2,Math.round(f.mhp*.06));f.hp-=d;FX.num(fe(f),d,'#c78bff');lines.push(`${f.dn}は 毒で ${d}のダメージ！`);if(f.hp<=0)lines.push(`${f.dn}を たおした！`);}}
+    [...alive(),...aliveF()].forEach(x=>{if(!x.st)return;['seal','blind'].forEach(k=>{if(x.st[k]&&--x.st[k]<=0){delete x.st[k];lines.push(`${x.dn||nm(x)}の ${ST[k].n}が とけた。`);}});});
+    R();if(lines.length){SFX.hurt();await bmsg(lines.join('<br>'),1100+lines.length*250);}
   }
   while(true){
     turn++;S.party.forEach(m=>m.guard=false);act=null;R();
@@ -1146,10 +1272,11 @@ async function battleInner(foes,opt={}){
     act=null;R();
     const order=[...acts.map(a=>({a,sp:mst(a.m).agi*(.7+rnd()*.6)})),...aliveF().map(f=>({f,sp:f.agi*(.7+rnd()*.6)}))].sort((x,y)=>y.sp-x.sp);
     for(const o of order){
-      if(o.a)await doAct(o.a);else await foeAct(o.f);
+      if(o.a){const hp0=F.map(f=>f.hp);await doAct(o.a);for(const [i,f] of F.entries()){if(f.hp>0&&f.hp<hp0[i]&&f.st&&f.st.sleep&&rnd()<.5){delete f.st.sleep;R();await bmsg(`${f.dn}は 目を さました！`,600);}}}else await foeAct(o.f);
       if(opt.onHalf&&!halfDone&&F[0].hp>0&&F[0].hp<F[0].mhp/2){halfDone=true;await opt.onHalf({tap:btap,R,setBuff:v=>buff=v});}
       if(!aliveF().length||!alive().length)break;
     }
+    if(aliveF().length&&alive().length)await endRound();
     if(!alive().length){SFX.lose();await bmsg('ぜんめつしてしまった……',1400);hide();return'lose';}
     if(!aliveF().length){
       const exp=F.reduce((a,f)=>a+(f.fled?0:f.exp),0),gold=F.reduce((a,f)=>a+(f.fled?0:f.gold),0);
@@ -1181,6 +1308,7 @@ const SHOPS={
  sakuramura:{it:['tonkatsu','mikan','omamori','shirokuma','tomoshibi'],eq:['sakuraKen','yogan']},
  tarumizu:{it:['tonkatsu','mikan','omamori','shirokuma','tomoshibi'],eq:['sakuraKen','yogan']},
 };
+Object.values(SHOPS).forEach(sh=>{const add=k=>{if(!sh.it.includes(k))sh.it.push(k);};add('dokudami');add('horagai');if(sh.it.includes('tonkatsu')||sh.it.includes('mikan'))add('kokutou');if(sh.it.includes('shirokuma')||sh.it.includes('omamori'))add('wakimizu');});
 const INNS=['tarumizu','kagoshima','izumi','ibusuki','kajiki','kirishima','kanoya','sakuramura','nishinoomote','miyanoura','naze'];
 const FERRY=['port','nishinoomote','miyanoura','naze'];
 const TOWNS={
@@ -1333,7 +1461,7 @@ async function equipNew(k){
 async function innStay(p){
   const cost=6*S.party.length+Math.floor(hero().lv*1.5);
   const i=await choose('宿屋',[{t:`泊まる（${cost}文）`,dis:S.gold<cost},{t:'やめる'}],'「旅のおかた、ひと晩 いかがですか？」');
-  if(i)return;S.gold-=cost;alive().forEach(m=>{const s=mst(m);m.hp=s.mhp;m.mp=s.mmp;});S.inn=p.id;save();hud();SFX.rest();
+  if(i)return;S.gold-=cost;alive().forEach(m=>{const s=mst(m);m.hp=s.mhp;m.mp=s.mmp;m.st={};});S.inn=p.id;save();hud();SFX.rest();
   await say(['ゆうべは ゆっくり 休めた。','「行ってらっしゃいませ。」（記録しました）'],null,{dark:1});
 }
 async function shrine(p){
@@ -1897,15 +2025,18 @@ async function menu(){
   }
   busy=false;draw();
 }
-async function pickMember(title,filt){const c=S.party.filter(filt);if(!c.length)return null;const i=await choose(title,[...c.map(m=>{const s=mst(m);return{t:`${nm(m)}　HP ${m.hp}/${s.mhp}　MP ${m.mp}/${s.mmp}`};}),{t:'もどる'}]);return i<c.length?c[i]:null;}
+async function pickMember(title,filt){const c=S.party.filter(filt);if(!c.length)return null;const i=await choose(title,[...c.map(m=>{const s=mst(m);return{t:`${nm(m)}${stB(m)}　HP ${m.hp}/${s.mhp}　MP ${m.mp}/${s.mmp}`};}),{t:'もどる'}]);return i<c.length?c[i]:null;}
 async function fieldSpell(){
-  const m=await pickMember('だれが となえる？',x=>x.hp>0&&spellsOf(x).some(k=>['heal1','healall','revive'].includes(SP[k].t)));
+  const FS=['heal1','healall','revive','cure1','cureall'];
+  const m=await pickMember('だれが となえる？',x=>x.hp>0&&spellsOf(x).some(k=>FS.includes(SP[k].t)));
   if(!m)return say('ここで使える じゅもんは ない。');
-  const ks=spellsOf(m).filter(k=>['heal1','healall','revive'].includes(SP[k].t));
+  const ks=spellsOf(m).filter(k=>FS.includes(SP[k].t));
   const i=await choose(nm(m)+'の じゅもん',[...ks.map(k=>({t:`${SP[k].n}（MP${SP[k].mp}）`,s:SP[k].d,dis:m.mp<SP[k].mp})),{t:'もどる'}]);if(i>=ks.length)return;
   const sp=SP[ks[i]];
   if(sp.t==='heal1'){const t=await pickMember('だれに？',x=>x.hp>0);if(!t)return;m.mp-=sp.mp;t.hp=Math.min(mst(t).mhp,t.hp+sp.amt+m.lv*2);}
   else if(sp.t==='healall'){m.mp-=sp.mp;alive().forEach(t=>t.hp=Math.min(mst(t).mhp,t.hp+sp.amt+m.lv*2));}
+  else if(sp.t==='cure1'){const t=await pickMember('だれに？',x=>x.hp>0);if(!t)return;m.mp-=sp.mp;t.st={};}
+  else if(sp.t==='cureall'){m.mp-=sp.mp;alive().forEach(t=>t.st={});}
   else{const t=await pickMember('だれを？',x=>x.hp<=0);if(!t)return say('たおれた仲間は いない。');m.mp-=sp.mp;t.hp=Math.round(mst(t).mhp*.6);}
   hud();toast(sp.n+'！');
 }
@@ -1916,6 +2047,8 @@ async function fieldItem(){
   if(it.t==='key')return say(it.d);
   if(it.t==='escape'){if(S.map==='field')return say('ここでは つかえない。');S.items[k]--;const p=P(S.dg.id);warpField(p.x,p.y);await say('道しるべの灯が、入口への道を照らした。');return;}
   if(it.t==='all'){S.items[k]--;alive().forEach(m=>m.hp=mst(m).mhp);hud();return toast('みんなのHPが全回復');}
+  if(it.t==='cureall'){S.items[k]--;alive().forEach(m=>{m.st=m.st||{};it.cures.forEach(c=>delete m.st[c]);});hud();return toast(it.n+'を つかった');}
+  if(it.t==='cure'){const t=await pickMember('だれに？',x=>x.hp>0);if(!t)return;S.items[k]--;t.st=t.st||{};const had=it.cures.some(c=>t.st[c]);it.cures.forEach(c=>delete t.st[c]);if(it.hp)t.hp=Math.min(mst(t).mhp,t.hp+it.hp);hud();return toast(had?`${nm(t)}の 体が 楽になった`:`${nm(t)}に ${it.n}を つかった`);}
   const t=await pickMember('だれに？',x=>it.t==='revive'?x.hp<=0:x.hp>0);if(!t)return;
   S.items[k]--;if(it.t==='revive')t.hp=Math.round(mst(t).mhp/2);else{if(it.hp)t.hp=Math.min(mst(t).mhp,t.hp+it.hp);if(it.mp)t.mp=Math.min(mst(t).mmp,t.mp+it.mp);}hud();toast(`${nm(t)}に ${it.n}を つかった`);
 }
