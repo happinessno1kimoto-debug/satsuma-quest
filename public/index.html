@@ -43,6 +43,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 .side button.main{grid-column:span 2;background:#1d2f6b}
 #toast{position:absolute;left:50%;top:58px;transform:translateX(-50%);padding:3px 12px;font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:40;white-space:nowrap;border-width:2px;color:#bfe0ff}
 #toast.on{opacity:1}
+#mov{position:fixed;inset:0;z-index:100;background:#000;display:none;align-items:center;justify-content:center}
+#mov.on{display:flex}
+#mov video{width:100%;height:100%;object-fit:contain;background:#000}
+#mov button{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));border:2px solid #fff;border-radius:10px;background:#000a;color:#fff;font:inherit;font-size:15px;padding:8px 14px;opacity:0;transition:opacity .3s}
+#mov button.on{opacity:1}
+#movSkip{right:16px}#movSnd{left:16px;display:none}
 #ov{position:absolute;inset:0;z-index:20;display:none}
 #ov.on{display:flex;flex-direction:column;justify-content:flex-end}
 #ov.mem{background:radial-gradient(#4a3418cc,#160e06f2)}
@@ -170,7 +176,8 @@ button{font:inherit;color:inherit;cursor:pointer}
     <div class="side"><button class="main" id="bMenu">コマンド</button><button id="bMap">地図</button><button id="bDex">手帳</button></div>
   </div>
   <div id="toast" class="win"></div>
-  <div id="ov"></div>
+  <div id="mov"><video playsinline webkit-playsinline preload="auto"></video><button id="movSnd">🔇 タップで音を出す</button><button id="movSkip">スキップ ▶▶</button></div>
+<div id="ov"></div>
 </div>
 
 <script>
@@ -245,7 +252,28 @@ const BGM=(()=>{const T={title:'bgm/title.mp3',prologue:'bgm/prologue.mp3',field
   get on(){return on},
   toggle(){on=!on;try{localStorage.setItem('sq_bgm',on?'1':'0');}catch(e){}
    if(!on){Object.values(aud).forEach(a=>a.pause());}else{const k=curKey;curKey=null;play(k||top());}return on;}};})();
-function bgHide(){BGM.hide();SFX.suspend();}function bgShow(){BGM.show();SFX.resume();}
+function bgHide(){BGM.hide();SFX.suspend();const v=document.querySelector('#mov.on video');if(v)v.pause();}function bgShow(){const v=document.querySelector('#mov.on video');if(v){v.play().catch(()=>{});return;}BGM.show();SFX.resume();}
+/* ===== ムービー =====
+   mov/<名前>.mp4 を置いて、MOVIES に名前を足すと、その場面で流れる。ないものは何もせずに先へ進む。 */
+const MOVIES=new Set([]);
+function movie(k){
+  if(!MOVIES.has(k))return Promise.resolve();
+  try{stopHold();}catch(e){}
+  S.mv=S.mv||{};S.mv[k]=1;
+  const el=document.getElementById('mov'),v=el.querySelector('video'),sk=document.getElementById('movSkip'),sn=document.getElementById('movSnd');
+  BGM.hide();
+  return new Promise(res=>{
+    let done=false;const t0=performance.now();
+    const fin=()=>{if(done)return;done=true;v.pause();v.removeAttribute('src');v.load();el.classList.remove('on');sk.classList.remove('on');sn.style.display='none';BGM.show();res();};
+    v.onended=fin;v.onerror=fin;
+    sk.onclick=e=>{e.stopPropagation();if(performance.now()-t0>700)fin();};
+    sn.onclick=e=>{e.stopPropagation();v.muted=false;sn.style.display='none';};
+    el.onclick=()=>sk.classList.add('on');
+    setTimeout(()=>sk.classList.add('on'),1200);
+    v.src=`mov/${k}.mp4`;v.muted=false;el.classList.add('on');
+    v.play().catch(()=>{v.muted=true;sn.style.display='block';sn.classList.add('on');v.play().catch(fin);});
+  });
+}
 document.addEventListener('visibilitychange',()=>document.hidden?bgHide():bgShow());addEventListener('pagehide',bgHide);addEventListener('pageshow',bgShow);
 ['pointerdown','keydown'].forEach(ev=>window.addEventListener(ev,()=>BGM.kick(),{capture:true}));
 
@@ -1192,7 +1220,7 @@ async function enterTownInner(p){
 
 /* ================= 物語 ================= */
 async function prologue(){
-  busy=true;BGM.lock('prologue');
+  busy=true;await movie('op');BGM.lock('prologue');
   await say(['――10年前。','その夜、桜島は赤く燃え、空から黒い灰が降りしきった。','郷中の頭・隼之助（はやのすけ）は、刀ひとつで火口へ向かった。'],null,{dark:1});
   await showCard('haya','郷中の頭・隼之助');
   await say(['隼之助|ハヤト、母さんを頼んだぞ。','……それが、父の最後の言葉だった。','――そして、今。'],null,{dark:1});
@@ -1333,6 +1361,7 @@ async function bossAfter(id){
 async function betrayal(){
   BGM.lock('sad');
   await say([S.f.mDone?'――その夜ふけ。みんなが寝しずまったころ。':'――その夜。宮之浦の宿。','？？？|珠は4つそろった。それで十分だ。','？？？|わたしに渡せば、もう灰は降らせぬ。おまえの望みどおり、鹿児島は生まれ変わる。','イチゾウ|……未来でも、灰は降りつづけちょった。何百年たっても、ずっと。','イチゾウ|だれかが、終わらせんといかん。','イチゾウ|……ハヤト、すまん。','イチゾウ|おいは、おいのやり方で、鹿児島を救う。'],null,{dark:1});
+  await movie('betrayal');
   await say(['朝。目が覚めると、イチゾウの姿がない。','4つの十字の珠も、消えている！','枕元に、置き手紙があった。','「珠はおいがあずかる。灰の大王と話をつけてくる。おはんらは、もう戦わんでよか。――一蔵」','オカツ|うそ……イチゾウさんが……','トキ|追いかけよう！ 今ならまだ――','そのとき、港から汽笛が聞こえた。']);
   removeMember('ichizo');S.f.betray=1;
   await say(['キチノスケ|……やはり、こうなったか。','キチノスケ|殿から話を聞いて、追いかけてきた。あいつの目は、昔の話に出てくる男と同じ目をしちょった。','キチノスケ|昔、加治屋町に二人の若者がおった。西郷吉之助と、大久保一蔵じゃ。','キチノスケ|二人は兄弟のように育ち、力を合わせて明治の新しか国をつくった。','キチノスケ|じゃっどん、やがて国の進め方をめぐって道を分かった。','キチノスケ|西郷は鹿児島に戻り、1877年の西南戦争で城山に散った。翌年、大久保も東京で暗殺された。','キチノスケ|大久保はそのとき、西郷からの古い手紙を持っちょったと伝えられちょる。','キチノスケ|どっちも、国を思う心は同じじゃった。……イチゾウも、きっとそうじゃ。','キチノスケ|珠はもう一つ、奄美の森に残っちょる。それがある限り、大王は完全には目覚めん。','キチノスケ|おいも行こう。あのバカ弟子を、連れ戻しにな。']);
@@ -1352,7 +1381,7 @@ async function kekkaiEvent(){
     if(S.f.kekkai){await say(['灼熱の結界が、ごうごうとうなっている。熱くて近づけない…！',S.f.koyama?'（高隈山の隼人塚で、隼人の盾を手に入れよう）':'（鹿屋の東・高山のお社で、言い伝えを聞こう）']);return;}
     await say(['垂水の先。桜島へとつづく溶岩の道が、赤くかがやいている。','近づくと、熱い風が壁のように押しかえしてきた！','灼熱の結界だ……！','オカツ|熱っ……！ これじゃ一歩も進めんよ！','キチノスケ|大王め。イチゾウが持っていった4つの珠の力で、結界を張りなおしたか……','？？？|……やめときなされ。ふつうの者には、その結界はやぶれん。','白いひげの老人が、杖をついて立っていた。','垂水の古老|わしは垂水の者じゃ。この道が燃えだしてから、毎日ここで見張っちょる。','垂水の古老|大隅には、古か言い伝えがある。「火の山の門ひらかんとすれば、隼人の盾をかかげよ」――','ハヤト|隼人の……盾？','垂水の古老|くわしい話は、鹿屋の東・高山のお社の神主どんが知っちょる。流鏑馬で名高い、古いお社じゃ。','トキ|ハヤト、あんたと同じ名前じゃなかね！','キチノスケ|……行ってみる価値はありそうじゃな。']);
     S.f.kekkai=1;toast('大隅の章 はじまり');return;}
-  await say(['溶岩の道の前。灼熱の結界が、ごうごうとうなっている。','垂水の古老|おお……その盾は！','ハヤトは、隼人の盾を高くかかげた。','赤・白・黒の渦がまわりはじめ、まばゆい光があふれ出す！','キチノスケ|ハヤト、声じゃ！ 隼人の声で、悪かもんを追いはらえ！','ハヤト|うおおおおおおおっ！！','オカツ|ウオオーーン！','トキ|ウォォーーーン！！','キチノスケ|ウオオオオオオオオッ！！','四人の声がひとつになり、結界に大きなひびが走った――','パリーン！','灼熱の結界が、くだけ散った！','垂水の古老|……隼人の声じゃ。生きちょるうちに、聞けるとは思わんかった。','垂水の古老|行きなされ。大隅の者みんなが、おはんらを待っちょった。','キチノスケ|桜島の火口へ。……イチゾウが待っちょる。']);
+  await say(['溶岩の道の前。灼熱の結界が、ごうごうとうなっている。','垂水の古老|おお……その盾は！','ハヤトは、隼人の盾を高くかかげた。','赤・白・黒の渦がまわりはじめ、まばゆい光があふれ出す！','キチノスケ|ハヤト、声じゃ！ 隼人の声で、悪かもんを追いはらえ！','ハヤト|うおおおおおおおっ！！','オカツ|ウオオーーン！','トキ|ウォォーーーン！！','キチノスケ|ウオオオオオオオオッ！！','四人の声がひとつになり、結界に大きなひびが走った――']);await movie('kekkai');await say(['パリーン！','灼熱の結界が、くだけ散った！','垂水の古老|……隼人の声じゃ。生きちょるうちに、聞けるとは思わんかった。','垂水の古老|行きなされ。大隅の者みんなが、おはんらを待っちょった。','キチノスケ|桜島の火口へ。……イチゾウが待っちょる。']);
   S.f.kekkaiOpen=1;toast('灼熱の結界をやぶった！ 桜島へ渡れる');
 }
 async function koyamaScene(){
@@ -1382,6 +1411,7 @@ async function taishoMemory(){
 }
 async function finalEvent(back){
   if(!S.f.ichizoFought){
+    if(!(S.mv||{}).final)await movie('final');
     await say(['火口のふち。赤黒い光の中に、ひとりの若者が立っていた。','キチノスケ|イチゾウ！','イチゾウ|……来たか、ハヤト。先生まで。','イチゾウ|大王は約束した。珠を渡せば、灰を止めると。','イチゾウ|鹿児島の人は、何百年も灰に苦しんできた。おいが終わらせる。それの何が悪か！','灰の大王の声|ククク……愚かな子よ。','灰の大王の声|珠の力さえあれば、約束など要らぬ。おまえの体ごと、いただこう！','イチゾウ|な……う、うあああああっ！','黒い灰が、イチゾウを呑みこんでいく――！']);
     const c=await choose('イチゾウを 止める？',[{t:'⚔ たたかう'},{t:'いったん下がる'}]);if(c){back();return;}
     const r=await battle([{...BOSS.ichizo}],{boss:'ichizo',onHalf:async({tap})=>{await tap('イチゾウ「ハヤト……おいを……止めてくれ……！」');}});
@@ -1411,6 +1441,7 @@ async function ending(){
   await say(['灰の大王の体が、光の中でくずれていく。','その中から、ひとりの男の姿が浮かびあがった。'],null,{dark:1});
   await showCard('haya','……父上！');
   await say(['隼之助|……ハヤト。大きくなったな。','隼之助|10年前、わしは大王を封じきれず、自分の魂でふたをするしかなかった。','隼之助|じゃっどん、もう大丈夫じゃ。5つの珠と、おまえたちの心があれば。','隼之助|わしは、このまま火の山の奥で眠ろう。それが、わしの役目じゃ。','ハヤトは、何も言えなかった。ただ、父の目を見つめていた。','隼之助|ハヤト。母さんを、頼んだぞ。','隼之助|……今度こそ、ちゃんと言えたな。','光は、ゆっくりと火口の奥へ消えていった。'],null,{dark:1});
+  await movie('ending');
   await say(['それから――','城下では、イチゾウが集成館の古い記録を学び、新しい町づくりを始めた。','オカツは今和泉に帰り、傷ついた人々のために祈り続けている。','トキは父と並んで、種子島の鍛冶場で鉄を打っている。','そして、キチノスケは――','？？？|ほれ、もっと腰を入れんか！ 初太刀に、すべてをかけるんじゃ！','傷あとの残る体で、今日も郷中の子どもたちに剣を教えている。','鹿児島には、今日も桜島の灰が降る。','それでも人々は、この火の山とともに生きていく。'],null,{dark:1});
   if(S.f.mDone)await say(['そして、遠い未来――','天文館の古い本屋で、ひとりの少女が本をひらいていた。','やぶれていたはずの最後のページに、文字が浮かびあがっている。','「十字の珠を持つ若者たち、灰の大王を鎮め、火の山とともに生きる道を選べり」','ミライ|……やったね、お兄ちゃんたち。'],null,{dark:1});
   await say('――　薩摩クエスト　完　――',null,{dark:1});
@@ -1659,6 +1690,7 @@ Object.assign(TOWNS,{
 });
 async function timeslip(){
   await say(['その夜。宮之浦の宿で、眠りにつこうとしたとき――','ゴゴゴゴゴ……！','縄文杉の方角から、灰色の光の柱が立ちのぼった。','トキ|なんね、あれ！？','イチゾウ|珠が……4つの珠が、ふるえちょる！','灰の大王の声|……ククク。時をこえて、すべてを灰に……','足もとが裂け、灰色の渦が一行を呑みこんだ――'],null,{dark:1});
+  await movie('timeslip');
   S.era='modern';S.pastInn=S.inn;S.inn='m_chuo';S.f.mStart=0;
   const q=P('m_chuo');warpField(q.x,q.y);draw();
   await say(['……','「まもなく、新幹線が 到着します」','目をあけると、そこは見たこともない場所だった。','ガラスの建物、黒くかたい道、そして白い鉄の箱が、音もなく走り去っていく。','トキ|な、な、なんねアレ！ 鉄の大蛇が走りよる！','オカツ|人がみんな、小さな光る板を見ながら歩いちょる……','イチゾウ|ここは……どこじゃ？ いや……「いつ」じゃ？']);
@@ -1696,7 +1728,7 @@ async function modernBoss(id,back){
   S.f[k]=1;const q=P(id);warpField(q.x,q.y);draw();
   if(id==='m_shiroyama'){await say(['時喰いの大ガラスは、光の粒になって消えた。あとに、青く光るかけらが残っている。','時のかけら（1）を 手に入れた！','ミライ|見て！ 展望台から桜島が見えるよ！','城山の展望台から、錦江湾と桜島が一望できる。','ミライ|ここ城山は、西郷隆盛が最期をむかえた場所なんだって。1877年、西南戦争の終わりに。','イチゾウ|……西郷？ 加治屋町の、あの西郷吉之助さあか？','ミライ|そう！ 天文館に、大きな銅像があるよ。','ミライ|次は桜島だね。鹿児島港からフェリーで行けるよ！']);addDex('shiroyama');}
   if(id==='m_sakura'){await say(['時のかけら（2）を 手に入れた！','空から、細かい灰がさらさらと降ってくる。','ミライ|あ、降ってきた。……ほら、カバンに傘入れてるんだ。','ミライ|桜島は今も噴火してるの。灰が降る日は洗濯物を部屋に干すし、灰は黄色い袋に集めて出すんだよ。','イチゾウ|……何百年たっても、灰は止まらんとか。','イチゾウ|おいたちが何をしても……この国は、ずっと灰に苦しむとか。','ミライ|苦しいだけじゃないよ？ 桜島大根も小みかんも、火山の土で育つんだもん。温泉だってわくし！','イチゾウ|…………。','イチゾウは、何も言わずに火口を見つめていた。','ミライ|最後は種子島！ 港から高速船が出てるよ。']);addDex('dokabai');}
-  if(id==='m_launch'){await say(['時のかけら（3）を 手に入れた！','――翌日。','カウントダウンの声が、島じゅうにひびく。','「5、4、3、2、1……リフトオフ！」','白い煙と光を引いて、ロケットがまっすぐ空へ駆けのぼっていく。','トキ|……すごか。','トキ|鉄砲が伝わったこの島から……人は、空のむこうまで行けるようになったんじゃ。','トキ|父ちゃんにも、見せたかったなあ……！','オカツ|帰ったら、話してあげればよかとよ。','ミライ|かけらが3つそろったね！','ミライ|高速船で鹿児島港にもどって、天文館のおじいちゃんの本屋さんへ行こう！ 帰り方を知ってるはずだよ。']);addDex('launchDay');toast('時のかけら 3/3 ― 天文館の古書店へ');}
+  if(id==='m_launch'){await say(['時のかけら（3）を 手に入れた！','――翌日。','カウントダウンの声が、島じゅうにひびく。','「5、4、3、2、1……リフトオフ！」']);await movie('launch');await say(['白い煙と光を引いて、ロケットがまっすぐ空へ駆けのぼっていく。','トキ|……すごか。','トキ|鉄砲が伝わったこの島から……人は、空のむこうまで行けるようになったんじゃ。','トキ|父ちゃんにも、見せたかったなあ……！','オカツ|帰ったら、話してあげればよかとよ。','ミライ|かけらが3つそろったね！','ミライ|高速船で鹿児島港にもどって、天文館のおじいちゃんの本屋さんへ行こう！ 帰り方を知ってるはずだよ。']);addDex('launchDay');toast('時のかけら 3/3 ― 天文館の古書店へ');}
 }
 
 /* ================= コマンド ================= */
