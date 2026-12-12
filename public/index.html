@@ -1093,7 +1093,14 @@ async function battleInner(foes,opt={}){
   async function doAct(a){
     const m=a.m;if(m.hp<=0)return;const s=mst(m);
     if(a.k==='guard')return;
-    if(a.k==='atk'){let t=a.t&&a.t.hp>0?a.t:aliveF()[0];if(!t)return;const d=mt(t,dmgF(s.atk*buff,t.def));t.hp-=d;R();SFX.hit();FX.slash(t);FX.num(fe(t),d);
+    if(a.k==='atk'){let t=a.t&&a.t.hp>0?a.t:aliveF()[0];if(!t)return;
+      if(rnd()<1/14){// 会心の一撃：守りを無視して大ダメージ。金色の魔物も一撃でたおせる
+        const d=t.metal?t.hp:Math.round(s.atk*buff*(1.15+rnd()*.25));await bmsg(`${nm(m)}の こうげき！`,450);
+        FX.flash('#ffffffcc');SFX.hit();FX.quake();FX.slash(t);setTimeout(()=>{SFX.hit();FX.cross?FX.cross(t):FX.slash(t);},120);
+        t.hp-=d;R();FX.num(fe(t),d,'#ffd84a');
+        await bmsg(`<b style="color:#ffd84a">会心の一撃！</b><br>${t.dn}に ${d}のダメージ！`);
+        if(t.hp<=0){R();SFX.kill();await bmsg(`${t.dn}を たおした！`,700);}return;}
+      const d=mt(t,dmgF(s.atk*buff,t.def));t.hp-=d;R();SFX.hit();FX.slash(t);FX.num(fe(t),d);
       await bmsg(`${nm(m)}の こうげき！<br>${t.dn}に ${d}のダメージ！`);if(t.hp<=0){R();SFX.kill();await bmsg(`${t.dn}を たおした！`,700);}return;}
     if(a.k==='item'){const it=ITEMS[a.it];if(!S.items[a.it])return;S.items[a.it]--;
       if(it.t==='revive'){if(a.t.hp>0){await bmsg(`${nm(m)}は ${it.n}を つかった！<br>しかし こうかが なかった。`);return;}a.t.hp=Math.round(mst(a.t).mhp/2);R();SFX.heal();FX.heal(a.t,'復活');await bmsg(`${nm(m)}は ${it.n}を つかった！<br>${nm(a.t)}が 生きかえった！`);return;}
