@@ -255,7 +255,7 @@ const BGM=(()=>{const T={title:'bgm/title.mp3',prologue:'bgm/prologue.mp3',field
 function bgHide(){BGM.hide();SFX.suspend();const v=document.querySelector('#mov.on video');if(v)v.pause();}function bgShow(){const v=document.querySelector('#mov.on video');if(v){v.play().catch(()=>{});return;}BGM.show();SFX.resume();}
 /* ===== ムービー =====
    mov/<名前>.mp4 を置いて、MOVIES に名前を足すと、その場面で流れる。ないものは何もせずに先へ進む。 */
-const MOVIES=new Set(['op','timeslip','launch','betrayal','kekkai','climb','final','ending']);
+const MOVIES=new Set(['op','timeslip','launch','betrayal','kekkai','climb','king','ending']);
 function movie(k){
   if(!MOVIES.has(k))return Promise.resolve();
   try{stopHold();}catch(e){}
@@ -1425,7 +1425,7 @@ async function finalEvent(back){
     BGM.unlock();S.f.reunite=1;addMember('ichizo',hero().lv);await joinMsg('ichizo');
     await say(['イチゾウの手から、4つの珠がハヤトにわたされた。','5つの十字の珠が、ひとつの光になる！','オカツ|……キチノスケ先生の分まで。','トキ|いっちょ、やったろうや！']);
   }
-  if(!(S.mv||{}).final)await movie('final');
+  if(!(S.mv||{}).king)await movie('king');
   await say(['火口の底から、巨大な影がせり上がる。','灰の大王|5つの珠がそろったか……ならば、その光ごと飲みこんでやろう！']);
   const r=await battle([{...BOSS.final}],{boss:'final',onHalf:async({tap,R,setBuff})=>{
     await tap('……ハ……ヤ……ト……？');
