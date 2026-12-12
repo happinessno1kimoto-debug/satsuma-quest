@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>薩摩クエスト 灰の大王と十字の珠</title>
+<meta name="claude:search" content="鹿児島を舞台にした、昔ながらのコマンド式RPG。郷中の若者ハヤトが仲間とともに薩摩・大隅・種子島・屋久島・奄美を旅し、迷宮を抜けて十字の珠を集め、桜島の灰の大王に挑む。裏切りと和解の物語の中で「時の記憶」として歴史の場面を体験し、鹿児島の地理・特産・歴史・方言が旅の手帳に記録される。黒い窓と白い枠の画面、十字キーで遊ぶ。">
+<style>
+/* VOICE: 昔ながらのコマンドRPG、鹿児島弁の人情劇
+   IDEA: 黒い窓に白い枠のゲーム画面、旅の手帳
+   PICTURE: 鹿児島の形の見下ろしマップと迷宮、仲間の行列
+   COLOUR/TYPE: 漆黒の窓・白枠、錦江湾の藍、薩摩切子の赤、DotGothic16
+   LAYOUT: 正方形の画面を上、操作盤を下（スマホ縦持ち） */
+:root{--bg:#0b0b12;--ink:#fff;--gold:#ffd86b;--kiriko:#c8333a;--dim:#bdb6a6}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.6 "DotGothic16","Hiragino Sans","Noto Sans JP",monospace;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+</head>
+<body>
+<style>
+#app{max-width:480px;height:100%;margin:0 auto;display:flex;flex-direction:column;position:relative;background:#0b0b12}
+.win{background:#000;border:3px solid #fff;border-radius:8px;box-shadow:0 0 0 2px #000,inset 0 0 0 1px #000}
+#hud{display:flex;gap:4px;padding:4px}
+#hud .pc{flex:1;padding:2px 5px;font-size:12px;line-height:1.35;border-width:2px}
+#hud .pc b{font-weight:400;color:var(--gold)}
+#hud .pc.dead{color:#ff6b6b}
+#stage{position:relative;width:100%;aspect-ratio:1/1;background:#000}
+#cv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;object-fit:contain}
+#loc{position:absolute;left:6px;top:6px;padding:1px 8px;font-size:13px;border-width:2px}
+#goal{position:absolute;left:6px;right:6px;bottom:6px;padding:2px 8px;font-size:12px;border-width:2px;color:#ffe9b0}
+#ctl{flex:1;display:flex;align-items:center;justify-content:space-between;padding:6px 14px;min-height:170px}
+.dpad{position:relative;width:min(188px,46vw);aspect-ratio:1;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle,#23232e 0 18%,#0b0b10 19% 100%);touch-action:none;user-select:none;-webkit-user-select:none;flex:none}
+.dpad::before,.dpad::after{content:'';position:absolute;background:#ffffff22;left:50%;top:50%;width:2px;height:100%;transform:translate(-50%,-50%) rotate(45deg)}
+.dpad::after{transform:translate(-50%,-50%) rotate(-45deg)}
+.dpad i{position:absolute;font-style:normal;font-size:22px;width:34%;height:34%;display:flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;pointer-events:none;transition:background .08s,color .08s}
+.dpad i[data-d=u]{left:33%;top:2%}.dpad i[data-d=d]{left:33%;bottom:2%}.dpad i[data-d=l]{left:2%;top:33%}.dpad i[data-d=r]{right:2%;top:33%}
+.dpad i.on{background:#ffd95a;color:#000}
+.side{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:150px}
+.side button{min-height:50px;border:2px solid #fff;border-radius:10px;background:#000;font-size:14px}
+.side button.main{grid-column:span 2;background:#1d2f6b}
+#toast{position:absolute;left:50%;top:58px;transform:translateX(-50%);padding:3px 12px;font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:40;white-space:nowrap;border-width:2px;color:#bfe0ff}
+#toast.on{opacity:1}
+#ov{position:absolute;inset:0;z-index:20;display:none}
+#ov.on{display:flex;flex-direction:column;justify-content:flex-end}
+#ov.mem{background:radial-gradient(#4a3418cc,#160e06f2)}
+#ov.dark{background:#000}
+.dlg{margin:10px;padding:12px 14px 8px;min-height:130px;cursor:pointer}
+.dlg.hf{display:grid;grid-template-columns:88px minmax(0,1fr);column-gap:12px;align-items:start}
+.dlg .fc{width:88px;height:88px;border:2px solid #fff;border-radius:8px;object-fit:cover;grid-row:span 3;background:#223}
+.dlg.hf .nxt{grid-column:2}
+.pf{width:26px;height:26px;border-radius:4px;object-fit:cover;vertical-align:middle;margin-right:3px;border:1px solid #fff}
+.pc.dead .pf{filter:grayscale(1)}
+.mimg{display:block;margin:0 auto;max-width:100%;object-fit:contain;filter:drop-shadow(0 6px 0 #0006)}
+.bimg{max-height:300px;max-width:92%;border-radius:10px;border:3px solid #fff;display:block;margin:0 auto}
+.bimg.corrupt{filter:grayscale(1) brightness(.6) contrast(1.3) sepia(.4) hue-rotate(-25deg) saturate(2.2);box-shadow:0 0 28px #ff3b1f}
+.card{margin:auto;text-align:center;padding:14px;max-width:92%}
+.card img{max-height:58vh;max-width:100%;border-radius:10px;display:block;margin:0 auto 10px}
+.tface{display:flex;gap:6px;justify-content:center;margin:10px 0}
+.tface img{width:52px;height:52px;border-radius:50%;border:2px solid #fff;object-fit:cover}
+.dlg.mem{background:#1e150b;border-color:#e8c98a;color:#f6e7c8}
+.mh{text-align:center;color:#e8c98a;font-size:14px;margin-bottom:4px}
+.who{color:var(--gold);font-size:15px}
+.txt{font-size:16px;line-height:1.75;min-height:56px}
+.nxt{text-align:center;font-size:12px;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:0}}
+.box{margin:10px;max-height:calc(100% - 20px);overflow:auto;padding:10px 12px}
+.ttl{font-size:17px;color:var(--gold);margin-bottom:4px}
+.sub{font-size:14px;color:#ddd;margin-bottom:8px;line-height:1.6}
+.opts{display:grid;gap:2px}
+.opts button{min-height:44px;text-align:left;padding:6px 10px 6px 26px;background:none;border:0;font-size:16px;position:relative}
+.opts button::before{content:'';position:absolute;left:8px;top:50%;margin-top:-6px;border-left:9px solid transparent;border-top:6px solid transparent;border-bottom:6px solid transparent}
+.opts button:hover::before,.opts button:focus::before{border-left-color:#fff}
+.opts button:disabled{opacity:.35}
+.opts button small{display:block;font-size:12px;color:#c9c3b3;line-height:1.5}
+.bt{flex:1;display:flex;flex-direction:column;background:#000}
+.pst{display:flex;gap:4px;padding:6px}
+.pst .pc{flex:1;padding:2px 6px;font-size:12px;line-height:1.4;border-width:2px}
+.pst .pc.dead{color:#ff6b6b}.pst .pc.hurt{border-color:#ff6b6b}
+.pst .pc.act{border-color:var(--gold)}
+.foes{flex:1;display:flex;justify-content:center;align-items:center;gap:10px;padding:8px;flex-wrap:wrap}
+.foe{text-align:center;transition:opacity .4s}
+.foe .e{font-size:70px;line-height:1.1}
+.foe.boss .e{font-size:110px}
+.foe .n{font-size:13px}
+.foe.hit .e{animation:shake .3s}
+.foe.dead{opacity:0}
+#fxl{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.bt{position:relative}
+.fx{position:absolute;transform:translate(-50%,-50%)}
+.slash{width:170px;height:7px;border-radius:4px;background:linear-gradient(90deg,#fff0,#fff 40%,#fff 60%,#fff0);box-shadow:0 0 14px #fff,0 0 30px #9cc8ff;transform:translate(-50%,-50%) rotate(-35deg) scaleX(0);animation:slash .32s ease-out forwards}
+.slash.b{transform:translate(-50%,-50%) rotate(35deg) scaleX(0);animation-name:slash2}
+@keyframes slash{45%{transform:translate(-50%,-50%) rotate(-35deg) scaleX(1);opacity:1}100%{transform:translate(-50%,-50%) rotate(-35deg) scaleX(1.25);opacity:0}}
+@keyframes slash2{45%{transform:translate(-50%,-50%) rotate(35deg) scaleX(1);opacity:1}100%{transform:translate(-50%,-50%) rotate(35deg) scaleX(1.25);opacity:0}}
+.burst{width:44px;height:44px;border-radius:50%;animation:burst .6s ease-out forwards}
+.burst.fire{background:radial-gradient(#fff7c8,#ffb02a 40%,#ff3b1fcc 62%,#0000 70%)}
+.burst.gold{background:radial-gradient(#fffbe0,#ffd86b 40%,#0000 70%)}
+@keyframes burst{0%{transform:translate(-50%,-50%) scale(.3);opacity:1}100%{transform:translate(-50%,-50%) scale(4.5);opacity:0}}
+.shot{width:6px;height:260px;background:linear-gradient(#fff,#ffe36a 30%,#ff9a2a00);box-shadow:0 0 10px #ffe36a;transform:translate(-50%,0) scaleY(0);transform-origin:50% 0;animation:shot .3s ease-out forwards}
+@keyframes shot{60%{transform:translate(-50%,0) scaleY(1);opacity:1}100%{transform:translate(-50%,0) scaleY(1);opacity:0}}
+.num{font-size:28px;font-weight:700;color:#fff;text-shadow:2px 2px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000;white-space:nowrap;animation:num .9s ease-out forwards}
+@keyframes num{0%{transform:translate(-50%,0) scale(.5);opacity:0}20%{transform:translate(-50%,-22px) scale(1.25);opacity:1}100%{transform:translate(-50%,-52px) scale(1);opacity:0}}
+.sparkle{width:100px;height:70px;background:radial-gradient(circle,#d4ffe0 2px,#5fe39a 3px,#0000 4px) 0 0/16px 16px;animation:spark .8s ease-out forwards}
+@keyframes spark{0%{opacity:0;transform:translate(-50%,-10%)}30%{opacity:1}100%{opacity:0;transform:translate(-50%,-110%)}}
+.flashall{inset:0;width:100%;height:100%;transform:none;animation:fl .35s forwards;opacity:.75}
+@keyframes fl{to{opacity:0}}
+.bt.quake{animation:quake .35s}
+@keyframes quake{20%{transform:translate(-7px,3px)}40%{transform:translate(6px,-3px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,0)}}
+.pst .pc.hit{animation:pchit .45s}
+@keyframes pchit{25%{background:#8a1010;transform:translateY(5px)}}
+.pst .pc.glow{animation:pcglow .7s}
+@keyframes pcglow{40%{box-shadow:0 0 0 2px #000,0 0 18px #ffd86b;border-color:#ffd86b}}
+.foe.hit .e,.foe.hit img{animation:shake .3s,blink2 .3s}
+@keyframes blink2{20%,60%{filter:brightness(3.5)}}
+.trans{position:absolute;inset:0;animation:tr .75s steps(1) forwards}
+@keyframes tr{0%{background:#fff}14%{background:#000}28%{background:#fff}42%{background:#000}56%{background:#fff}70%,100%{background:#000}}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.bmsg{margin:0 6px;padding:8px 12px;min-height:92px;font-size:15px;line-height:1.65}
+.bcmd{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin:6px;padding:6px;min-height:110px}
+.bcmd:empty{visibility:hidden}
+.bcmd button{min-height:44px;background:none;border:0;text-align:left;padding:4px 8px 4px 24px;font-size:16px;position:relative}
+.bcmd button::before{content:'▶';position:absolute;left:4px;opacity:0;font-size:12px;top:50%;transform:translateY(-50%)}
+.bcmd button:hover::before{opacity:1}
+.bcmd button.w{grid-column:span 2}
+.bcmd button:disabled{opacity:.35}
+.title{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;padding:20px 20px 36px;background:linear-gradient(#0000 30%,#000d 72%),url(img/hayato.jpg) center top/cover}
+.title h1{font-size:44px;line-height:1.05;margin:0;color:#fff;text-shadow:3px 3px 0 var(--kiriko),0 0 18px #ff8a3c}
+.title p{margin:8px 0 18px;color:#ffe9c4}
+.title button{width:230px;min-height:48px;margin:5px;font-size:17px}
+.dexl{display:grid;gap:6px}
+.dexl div{padding:6px 8px;border:1px solid #555;border-radius:6px;font-size:14px}
+.dexl b{color:var(--gold);font-weight:400}
+.tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:8px;margin-right:6px;color:#fff}
+
+@media (orientation:landscape) and (min-aspect-ratio:4/3){
+ #app{max-width:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}
+ #hud{grid-column:1/-1}
+ #stage{grid-column:2;grid-row:2;aspect-ratio:auto;height:100%;border-bottom:0}
+ #ctl{display:contents}
+ .dpad{grid-column:1;grid-row:2;align-self:center;margin:0 12px;width:min(160px,22vw)}
+ .side{grid-column:3;grid-row:2;align-self:center;margin:0 12px;width:110px;grid-template-columns:1fr}
+ .side button.main{grid-column:auto}
+ #hud .pc{line-height:1.2;font-size:11px}
+ .box{width:min(620px,94%);margin:10px auto}
+ .dlg{width:min(760px,96%);margin:8px auto;min-height:100px}
+ .bt{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+ .bt .foes{grid-column:1;grid-row:1/-1;min-height:0}
+ .bt .pst{grid-column:2;grid-row:1}
+ .bt .bmsg{grid-column:2;grid-row:2;min-height:0;overflow:auto;margin:0 6px}
+ .bt .bcmd{grid-column:2;grid-row:3;min-height:96px}
+ .foes img{max-height:calc(100vh - 40px)}
+ .foes .e{font-size:min(70px,22vh)}
+ .card img{max-height:62vh}
+ .title{background-position:center 20%}
+}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.tabs button{min-height:36px;padding:0 10px;border-radius:16px;border:1px solid #fff;background:#000;font-size:13px}
+.tabs button.on{background:#fff;color:#000}
+#mapc{width:100%;display:block;border:2px solid #fff;border-radius:4px}
+</style>
+<div id="app">
+  <div id="hud"></div>
+  <div id="stage"><canvas id="cv"></canvas><div id="loc" class="win"></div><div id="goal" class="win"></div></div>
+  <div id="ctl">
+    <div class="dpad" id="pad" role="group" aria-label="十字キー">
+      <i data-d="u">▲</i><i data-d="l">◀</i><i data-d="r">▶</i><i data-d="d">▼</i>
+    </div>
+    <div class="side"><button class="main" id="bMenu">コマンド</button><button id="bMap">地図</button><button id="bDex">手帳</button></div>
+  </div>
+  <div id="toast" class="win"></div>
+  <div id="ov"></div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const rnd=Math.random,pick=a=>a[Math.floor(rnd()*a.length)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ================= 効果音（その場で合成） ================= */
+const SFX=(()=>{let ctx=null,on=true,nb=null;try{on=localStorage.getItem('sq_sfx')!=='0';}catch(e){}
+ function init(){try{if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();}catch(e){}}
+ function tone(f,d,{type='square',vol=.08,to=null,at=0}={}){if(!on||!ctx)return;const t=ctx.currentTime+at,o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+d+.03);}
+ function noise(d,{vol=.15,f=1200,q=1,type='bandpass',to=null,at=0}={}){if(!on||!ctx)return;if(!nb){nb=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const a=nb.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;}
+  const t=ctx.currentTime+at,s=ctx.createBufferSource(),fl=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=nb;fl.type=type;fl.frequency.setValueAtTime(f,t);if(to)fl.frequency.exponentialRampToValueAtTime(to,t+d);fl.Q.value=q;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl).connect(g).connect(ctx.destination);s.start(t);s.stop(t+d+.03);}
+ const N=s=>440*2**((s-69)/12);
+ const seq=(ns,st,o={})=>ns.forEach((n,i)=>n&&tone(N(n),st*1.7,{...o,at:i*st}));
+ let lastStep=0;
+
+ function env(g,t,a,peak,sus,dur,r){g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.linearRampToValueAtTime(peak*sus,t+a+.08);g.gain.setValueAtTime(peak*sus,t+dur);g.gain.exponentialRampToValueAtTime(.0001,t+dur+r);}
+ function brass(n,at,dur,vol=.05){if(!on||!ctx)return;const t=ctx.currentTime+at;[-6,6].forEach(dt=>{const o=ctx.createOscillator(),f=ctx.createBiquadFilter(),g=ctx.createGain();o.type='sawtooth';o.frequency.value=N(n);o.detune.value=dt;f.type='lowpass';f.Q.value=1.2;f.frequency.setValueAtTime(500,t);f.frequency.linearRampToValueAtTime(2800,t+.05);f.frequency.linearRampToValueAtTime(1500,t+dur);env(g,t,.025,vol,.7,dur,.18);o.connect(f).connect(g).connect(ctx.destination);o.start(t);o.stop(t+dur+.3);});}
+ function pluck(n,at,dur=.7,vol=.11){if(!on||!ctx)return;const t=ctx.currentTime+at;[[1,'triangle',1],[2,'square',.18],[3,'sine',.12]].forEach(([m,ty,v])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type=ty;o.frequency.value=N(n)*m;g.gain.setValueAtTime(vol*v,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur/m);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+dur+.05);});}
+ function bell(n,at,dur=1.2,vol=.06){if(!on||!ctx)return;const t=ctx.currentTime+at;[[1,1],[2.76,.35],[5.4,.15]].forEach(([m,v])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=N(n)*m;g.gain.setValueAtTime(vol*v,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur/(m>1?m*.6:1));o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+dur+.05);});}
+ function flute(n,at,dur,vol=.055){if(!on||!ctx)return;const t=ctx.currentTime+at,o=ctx.createOscillator(),l=ctx.createOscillator(),lg=ctx.createGain(),g=ctx.createGain();o.type='sine';o.frequency.value=N(n);l.frequency.value=5.2;lg.gain.value=N(n)*.006;l.connect(lg).connect(o.frequency);env(g,t,.07,vol,.85,dur,.25);o.connect(g).connect(ctx.destination);o.start(t);l.start(t);o.stop(t+dur+.4);l.stop(t+dur+.4);}
+ function timp(at,vol=.3,n=40){if(!on||!ctx)return;tone(N(n),.5,{type:'sine',vol,to:N(n)*.8,at});noise(.25,{vol:vol*.5,f:180,type:'lowpass',at});}
+ function cym(at,vol=.07){noise(.9,{vol,f:7000,type:'highpass',q:.5,at});}
+ const duck=s=>{try{if(typeof BGM!=='undefined')BGM.duck(s);}catch(e){}};
+ return{init,suspend(){try{ctx&&ctx.suspend();}catch(e){}},resume(){try{ctx&&ctx.state==='suspended'&&ctx.resume();}catch(e){}},get on(){return on},toggle(){on=!on;try{localStorage.setItem('sq_sfx',on?'1':'0');}catch(e){}return on;},
+  step(dg){const n=performance.now();if(n-lastStep<90)return;lastStep=n;noise(.045,{vol:dg?.07:.045,f:dg?420:950,q:2.5});},
+  bump(){tone(85,.12,{vol:.1});},
+  sel(){tone(1320,.05,{vol:.045});},
+  blip(){tone(980,.025,{vol:.025});},
+  encounter(){noise(.55,{vol:.2,f:250,to:5000,q:.7});seq([88,84,81,76,72,69],.055,{vol:.06});},
+  hit(){noise(.14,{vol:.28,f:2600,q:.7,type:'highpass'});tone(150,.14,{type:'triangle',vol:.22,to:55});},
+  fire(){noise(.65,{vol:.28,f:3500,to:180,q:.6,type:'lowpass'});tone(120,.55,{type:'sawtooth',vol:.06,to:45});},
+  shot(){noise(.2,{vol:.38,f:1900,q:.5});tone(420,.1,{vol:.08,to:70});},
+  multi(){[0,.09,.18].forEach(a=>{noise(.12,{vol:.22,f:2400,q:.7,type:'highpass',at:a});});tone(180,.3,{type:'triangle',vol:.18,to:50});},
+  heal(){seq([72,76,79,84,88],.06,{type:'sine',vol:.09});},
+  buff(){seq([60,64,67,72,76,79],.045,{vol:.055});},
+  hurt(){tone(240,.2,{vol:.1,to:80});noise(.12,{vol:.14,f:600});},
+  big(){noise(.7,{vol:.3,f:200,to:1500,q:.5,type:'lowpass'});tone(70,.6,{type:'sawtooth',vol:.12,to:35});},
+  kill(){tone(900,.35,{vol:.065,to:110});},
+  win(){duck(3.2);timp(0);[67,67,67].forEach((n,i)=>brass(n,i*.13,.1));brass(72,.39,.45);brass(76,.9,.13);brass(74,1.04,.13);timp(1.18,.35,36);cym(1.18);[72,76,79].forEach(n=>brass(n,1.18,1));brass(48,1.18,1,.06);bell(84,1.18,1.4,.04);},
+  lvup(){duck(2.6);[72,76,79,84].forEach((n,i)=>bell(n,i*.09,.9));[67,71,74].forEach(n=>brass(n,.42,.28,.04));[72,76,79,84].forEach(n=>brass(n,.75,.95,.045));brass(48,.75,.95,.05);bell(96,.75,1.6,.05);cym(.75,.06);timp(.75,.25,36);},
+  chest(){[79,83,86,91].forEach((n,i)=>bell(n,i*.07,.7,.055));cym(.28,.03);},
+  stairs(){seq([72,67,64,60],.07,{type:'triangle',vol:.09});},
+  door(){seq([64,72],.08,{type:'triangle',vol:.08});},
+  rest(){duck(4.5);[69,71,74,76,74,71,69].forEach((n,i)=>pluck(n,i*.3,.9));[50,57,62].forEach(n=>pluck(n,2.2,1.6,.09));flute(74,2.2,1.5);},
+  join(){duck(2.6);[67,72,76,79].forEach((n,i)=>pluck(n,i*.11,.5,.1));flute(76,.5,.2);flute(79,.74,.2);flute(84,1,.9);[60,64,67].forEach(n=>pluck(n,1,1.2,.07));bell(84,1,1.2,.04);},
+  lose(){duck(3.5);[76,72,69,64].forEach((n,i)=>pluck(n,i*.42,1.3,.11));flute(57,1.3,1.6,.05);[45,52].forEach(n=>pluck(n,1.3,2,.08));},
+ };})();
+['pointerdown','keydown'].forEach(ev=>window.addEventListener(ev,()=>SFX.init(),{capture:true}));
+
+/* ================= BGM ================= */
+const BGM=(()=>{const T={title:'bgm/title.mp3',prologue:'bgm/prologue.mp3',field:'bgm/field.mp3',island:'bgm/island.mp3',town:'bgm/town.mp3',castle:'bgm/castle.mp3',dungeon:'bgm/dungeon.mp3',volcano:'bgm/volcano.mp3',battle:'bgm/battle.mp3',boss:'bgm/boss.mp3',final:'bgm/final.mp3',sad:'bgm/sad.mp3',memory:'bgm/memory.mp3',ship:'bgm/ship.mp3',ending:'bgm/ending.mp3',sidedg:'bgm/sidedg.mp3'};
+ const FB={sidedg:'dungeon',island:'field',dungeon:'field',volcano:'dungeon',town:'field',castle:'town',ending:'title',boss:'battle',final:'boss',battle:null};
+ const RESTART=new Set(['battle','boss','final','prologue','ending','sad','memory','ship']);
+ let on=true;try{on=localStorage.getItem('sq_bgm')!=='0';}catch(e){}
+ const aud={};let curKey=null,autoKey=null;const stack=[];const VOL=.45;
+ const resolve=k=>{while(k&&!T[k])k=FB[k];return k;};
+ function fade(a,to,ms,done){const from=a.volume,st=performance.now();a._f=st;const tick=()=>{if(a._f!==st)return;const p=Math.min(1,(performance.now()-st)/ms);try{a.volume=Math.max(0,Math.min(1,from+(to-from)*p));}catch(e){}if(p<1)requestAnimationFrame(tick);else if(done)done();};tick();}
+ function get(k){if(!aud[k]){const a=new Audio(T[k]);a.loop=true;a.volume=0;aud[k]=a;}return aud[k];}
+ function play(k,restart){k=resolve(k);
+  if(curKey===k&&!restart){if(on){const a=get(k);if(a.paused)a.play().then(()=>{if(curKey===k)fade(a,VOL,600);else a.pause();}).catch(()=>{});}return;}
+  if(curKey){const o=get(curKey);fade(o,0,500,()=>o.pause());}
+  curKey=k;if(!k||!on)return;
+  const a=get(k);if(restart||RESTART.has(k))try{a.currentTime=0;}catch(e){}
+  a.play().then(()=>{if(curKey===k)fade(a,VOL,800);else a.pause();}).catch(()=>{});}
+ const top=()=>stack.length?stack[stack.length-1]:autoKey;
+ return{hide(){if(curKey){const a=get(curKey);a._hid=!a.paused;a.pause();}},show(){if(curKey&&on){const a=get(curKey);if(a._hid){a._hid=0;a.play().catch(()=>{});}}},duck(sec){if(!curKey)return;const a=get(curKey);fade(a,VOL*.12,200);clearTimeout(a._dk);a._dk=setTimeout(()=>{if(curKey&&get(curKey)===a&&!a.paused)fade(a,VOL,900);},sec*1000);},lock(k){stack.push(k);play(k,RESTART.has(k));},unlock(){stack.pop();play(top());},auto(k){autoKey=k;if(!stack.length)play(k);},
+  kick(){if(!on||!curKey)return;const k=curKey,a=get(k);if(a.paused)a.play().then(()=>{if(curKey===k)fade(a,VOL,700);else a.pause();}).catch(()=>{});Object.entries(aud).forEach(([kk,o])=>{if(kk!==curKey&&!o.paused&&o.volume<.01)o.pause();});},
+  get on(){return on},
+  toggle(){on=!on;try{localStorage.setItem('sq_bgm',on?'1':'0');}catch(e){}
+   if(!on){Object.values(aud).forEach(a=>a.pause());}else{const k=curKey;curKey=null;play(k||top());}return on;}};})();
+function bgHide(){BGM.hide();SFX.suspend();}function bgShow(){BGM.show();SFX.resume();}
+document.addEventListener('visibilitychange',()=>document.hidden?bgHide():bgShow());addEventListener('pagehide',bgHide);addEventListener('pageshow',bgShow);
+['pointerdown','keydown'].forEach(ev=>window.addEventListener(ev,()=>BGM.kick(),{capture:true}));
+
+/* ================= 地上マップ ================= */
+const W=64,H=66;let FERRY_EXTRA=[];
+const T={SEA:0,GRASS:1,FOREST:2,MT:3,SAND:4,ASH:5,VOLC:6,LAKE:7,WALL:10,FLOOR:11,DOWN:12,UP:13,CHEST:14,OPEN:15,BOSS:16};
+function hash(x,y,s=0){let h=(x*374761393+y*668265263+s*1442695041)|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296;}
+function landAt(x,y){
+  if(x<0||y<0||x>=W||y>=H)return false;
+  if(y>=1&&y<=13&&x>=3&&x<=56)return true;
+  if(y>=13&&y<=41){const l=Math.ceil(3+(y-13)*.2),r=Math.floor(y<=30?22:22-(y-30)*.5);if(x>=l&&x<=r)return true;}
+  if(y>=13&&y<=44){const l=Math.ceil(34+Math.max(0,y-30)*.3),r=Math.floor(54-(y-13)*.4);if(x>=l&&x<=r)return true;}
+  if((x-28)**2+(y-21)**2<=12)return true;
+  if(y>=20&&y<=22&&x>=30&&x<=34)return true;
+  if(x>=56&&x<=59&&y>=40&&y<=53){if((y===40||y===53)&&(x===56||x===59))return false;return true;}
+  if((x-46)**2+(y-51)**2<=14)return true;
+  if((x-12)**2/36+(y-52)**2/6<=1)return true;
+  if((x-1)**2/2.5+(y-24)**2/12<=1)return true;
+  if((x-24)**2/5+(y-58)**2/6<=1)return true;
+  if((x-31)**2/7+(y-61)**2/2<=1)return true;
+  if((x-37)**2+(y-64)**2<=2)return true;
+  return false;
+}
+function regionAt(x,y){
+  if(y>=56)return'amami';
+  if(x<=2&&y>=19&&y<=29)return'koshiki';
+  if(y>=48&&x<25)return'amami';
+  if(y>=46&&x>=38&&x<=52)return'yaku';
+  if(x>=55&&y>=38)return'tane';
+  if((x-28)**2+(y-21)**2<=12||(y>=20&&y<=22&&x>=30&&x<=33))return'sakura';
+  if(y<=10&&x>=31)return'kirishima';
+  if(x>=34)return'osumi';
+  if(y>=27)return'nansatsu';
+  if(y<=14&&x<=29)return'hokusatsu';
+  return'joka';
+}
+const RNAME={joka:'薩摩（城下）',hokusatsu:'北薩',nansatsu:'南薩摩',osumi:'大隅半島',kirishima:'霧島',sakura:'桜島',tane:'種子島',yaku:'屋久島',amami:'奄美群島',koshiki:'甑島'};
+const FIELD=[];
+for(let y=0;y<H;y++){FIELD[y]=[];for(let x=0;x<W;x++){
+  let t=T.SEA;
+  if(landAt(x,y)){
+    const r=regionAt(x,y),h=hash(x,y);
+    const coast=!landAt(x+1,y)||!landAt(x-1,y)||!landAt(x,y+1)||!landAt(x,y-1);
+    if(y<=1)t=T.MT;
+    else if((x-39)**2+(y-4)**2<=8)t=T.MT;
+    else if((x-46)**2+(y-51)**2<=3)t=T.MT;
+    else if((x-28)**2+(y-21)**2<=2)t=T.VOLC;
+    else if(r==='sakura')t=T.ASH;
+    else if((x===10&&(y===40||y===41))||(x===11&&y===41))t=T.MT;
+    else if((x-14)**2+(y-37)**2<=2)t=T.LAKE;
+    else{const fp=r==='yaku'?.55:r==='amami'?.4:.18;t=h<fp?T.FOREST:(coast&&hash(x,y,7)<.3?T.SAND:T.GRASS);}
+  }
+  FIELD[y][x]=t;
+}}
+const PLACES=[
+ {id:'kagoshima',x:20,y:19,n:'鹿児島城下',k:'castle'},
+ {id:'iso',x:21,y:16,n:'磯・集成館',k:'factory'},
+ {id:'port',x:21,y:21,n:'鹿児島港',k:'port'},
+ {id:'izumi',x:8,y:4,n:'出水',k:'town'},
+ {id:'chiran',x:13,y:31,n:'知覧',k:'town'},
+ {id:'makurazaki',x:8,y:38,n:'枕崎',k:'town'},
+ {id:'ibusuki',x:17,y:36,n:'指宿',k:'onsen'},
+ {id:'kaimon',x:12,y:40,n:'開聞岳のふもと',k:'sign'},
+ {id:'kajiki',x:30,y:11,n:'加治木',k:'town'},
+ {id:'fukuyama',x:35,y:13,n:'福山',k:'town'},
+ {id:'kirishima',x:37,y:9,n:'霧島神宮',k:'shrine'},
+ {id:'kanoya',x:42,y:28,n:'鹿屋',k:'town'},
+ {id:'sata',x:40,y:43,n:'佐多岬',k:'sign'},
+ {id:'sakuramura',x:25,y:22,n:'桜島の村',k:'town'},
+ {id:'nishinoomote',x:57,y:41,n:'西之表',k:'port'},
+ {id:'space',x:58,y:51,n:'種子島宇宙センター',k:'rocket'},
+ {id:'miyanoura',x:47,y:48,n:'宮之浦',k:'port'},
+ {id:'naze',x:16,y:52,n:'名瀬',k:'port'},
+ {id:'tatsugo',x:13,y:50,n:'龍郷',k:'town'},
+ {id:'ikeda',x:12,y:36,n:'池田湖の地底洞',k:'cave'},
+ {id:'tengu',x:40,y:8,n:'高千穂峰の山道',k:'cave'},
+ {id:'karakuri',x:57,y:47,n:'門倉岬の砦',k:'cave'},
+ {id:'kodama',x:44,y:51,n:'苔むす森',k:'cave'},
+ {id:'kenmun',x:8,y:52,n:'ガジュマルの迷い森',k:'cave'},
+ {id:'final',x:28,y:19,n:'桜島・火口への道',k:'cave'},
+ {id:'bonotsu',x:9,y:34,n:'坊津',k:'port'},
+ {id:'uchinoura',x:45,y:34,n:'内之浦',k:'rocket'},
+ {id:'koshiki',x:1,y:22,n:'甑島（里）',k:'port'},
+ {id:'tokunoshima',x:24,y:57,n:'徳之島（亀徳）',k:'port'},
+ {id:'erabu',x:31,y:61,n:'沖永良部島（和泊）',k:'port'},
+ {id:'yoron',x:37,y:64,n:'与論島（茶花）',k:'port'},
+ {id:'s_izumi',x:10,y:6,n:'出水の荒れ麓屋敷',k:'cave'},
+ {id:'s_chiran',x:15,y:30,n:'知覧の古井戸',k:'cave'},
+ {id:'s_bonotsu',x:8,y:33,n:'坊津の船隠し洞',k:'cave'},
+ {id:'s_koshiki',x:1,y:26,n:'鹿の子断崖の洞',k:'cave'},
+ {id:'s_makura',x:9,y:39,n:'立神岩の海蝕洞',k:'cave'},
+ {id:'s_uchi',x:46,y:33,n:'内之浦の古い発射場',k:'cave'},
+ {id:'tarumizu',x:34,y:23,n:'垂水',k:'town'},
+ {id:'koyama',x:45,y:30,n:'高山（流鏑馬のお社）',k:'shrine'},
+ {id:'takakuma',x:38,y:26,n:'高隈山の隼人塚',k:'cave'},
+];
+PLACES.forEach(p=>{FIELD[p.y][p.x]=p.id==='final'?T.ASH:T.GRASS;});
+const placeAt=(x,y)=>PLACES.find(p=>p.x===x&&p.y===y&&(p.era||'past')===((S&&S.era)||'past'));
+const P=id=>PLACES.find(p=>p.id===id);
+
+/* ================= 迷宮 ================= */
+const DG={
+ ikeda:{n:'池田湖の地底洞',fl:2,sz:13,tier:2.6,reg:'nansatsu',wall:'#2e4357',floor:'#6f7f86',tr:'kurourushi',seal:'nansatsu'},
+ tengu:{n:'高千穂峰の山道',fl:3,sz:15,tier:4.6,reg:'kirishima',wall:'#55402c',floor:'#9c8463',tr:'tenguUchiwa',seal:'kirishima'},
+ karakuri:{n:'門倉岬の砦',fl:3,sz:15,tier:5.6,reg:'tane',wall:'#4a4a52',floor:'#8a8478',tr:'yaitaJu',seal:'tane'},
+ kodama:{n:'苔むす森',fl:3,sz:17,tier:6.6,reg:'yaku',wall:'#1d4a2a',floor:'#5f8a55',tr:'yakusugi',seal:'yaku'},
+ kenmun:{n:'ガジュマルの迷い森',fl:3,sz:17,tier:7.6,reg:'amami',wall:'#24402a',floor:'#7a8f5c',tr:'gajumaru',seal:'amami'},
+ takakuma:{n:'高隈山の隼人塚',fl:3,sz:17,tier:7.9,reg:'osumi',wall:'#6a5a44',floor:'#d2c6a6',tr:'takakumaHaori',osumi:1},
+ final:{n:'桜島・火口への道',fl:4,sz:17,tier:8.6,reg:'sakura',wall:'#3a1d16',floor:'#6e6058',tr:'sakuraKen'},
+};
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const DGC={};
+function dgFloor(id,f){
+  const key=id+'-'+f;if(DGC[key])return DGC[key];
+  const d=DG[id],R=mulberry([...id].reduce((a,c)=>a*31+c.charCodeAt(0),7)+f*977);
+  let n=d.sz+(f-1)*2;if(n%2===0)n++;
+  const t=Array.from({length:n},()=>Array(n).fill(T.WALL));
+  const st=[[1,1]];t[1][1]=T.FLOOR;
+  while(st.length){const[x,y]=st[st.length-1];
+    const nb=[[2,0],[-2,0],[0,2],[0,-2]].map(([dx,dy])=>[x+dx,y+dy,dx,dy]).filter(([a,b])=>a>0&&b>0&&a<n-1&&b<n-1&&t[b][a]===T.WALL);
+    if(!nb.length){st.pop();continue;}
+    const[a,b,dx,dy]=nb[Math.floor(R()*nb.length)];t[y+dy/2][x+dx/2]=T.FLOOR;t[b][a]=T.FLOOR;st.push([a,b]);}
+  for(let i=0;i<n*1.5;i++){const x=1+Math.floor(R()*(n-2)),y=1+Math.floor(R()*(n-2));
+    if(t[y][x]===T.WALL&&((t[y][x-1]===T.FLOOR&&t[y][x+1]===T.FLOOR)||(t[y-1][x]===T.FLOOR&&t[y+1][x]===T.FLOOR)))t[y][x]=T.FLOOR;}
+  const dist=Array.from({length:n},()=>Array(n).fill(-1));dist[1][1]=0;const q=[[1,1]];let far=[1,1];
+  while(q.length){const[x,y]=q.shift();for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=x+dx,b=y+dy;if(t[b][a]!==T.WALL&&dist[b][a]<0){dist[b][a]=dist[y][x]+1;q.push([a,b]);if(dist[b][a]>dist[far[1]][far[0]])far=[a,b];}}}
+  t[1][1]=T.UP;t[far[1]][far[0]]=f===d.fl?T.BOSS:T.DOWN;
+  const dead=[];for(let y=1;y<n-1;y++)for(let x=1;x<n-1;x++){if(t[y][x]!==T.FLOOR)continue;let w=0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]])if(t[y+dy][x+dx]===T.WALL)w++;if(w===3)dead.push([x,y,dist[y][x]]);}
+  dead.sort((a,b)=>b[2]-a[2]);
+  const chests=[];const nc=Math.min(dead.length,2+f);
+  for(let i=0;i<nc;i++){const[x,y]=dead[i];t[y][x]=T.CHEST;
+    let c;if(f===d.fl&&i===0)c={k:'eq',v:d.tr};
+    else{const r=R();c=r<.4?{k:'gold',v:Math.round(d.tier*45*(1+R()))}:r<.6?{k:'item',v:'tonkatsu'}:r<.75?{k:'item',v:'cha'}:r<.88?{k:'item',v:'omamori'}:{k:'item',v:'tomoshibi'};}
+    chests.push({x,y,c});}
+  return DGC[key]={W:n,H:n,t,chests};
+}
+
+/* ================= 旅の手帳 ================= */
+const DEX={
+ osumikoku:['歴史','大隅国','713年（和銅6年）、日向国から分かれてつくられた国。今の大隅半島や霧島市のあたり。'],
+ hayatoTate:['歴史','隼人の盾','奈良の平城宮の跡から見つかった木の盾。渦巻きの模様が赤・白・黒でいろどられている。隼人が宮殿の門を守るときに使ったとされる。'],
+ kenpai:['歴史','吠声（はいせい）','隼人が朝廷の儀式で発した、犬の遠吠えのような声。悪いものを追いはらう力があると考えられた。'],
+ yabusame:['文化','高山の流鏑馬','肝付町の四十九所神社で、毎年秋に奉納される流鏑馬。走る馬の上から的を射る。'],
+ kimotsuki:['歴史','肝付氏','大隅を拠点にした一族。戦国時代に島津氏と争い、のちに島津氏に従った。'],
+ kanpachi:['特産品','カンパチ','鹿児島県はカンパチの養殖生産量が日本一。垂水市など錦江湾ぞいでさかんに育てられている。'],
+ shimadzu:['歴史','島津家','鎌倉時代から明治まで約700年、薩摩を治めた大名家。家紋は「丸に十字」。'],
+ gochu:['歴史','郷中教育','年長の子が年下の子を教える薩摩独自の教育。「負けるな・嘘をつくな・弱い者をいじめるな」の教えで知られる。'],
+ jigen:['歴史','示現流','薩摩藩の剣術。「二の太刀いらず」といわれ、最初の一撃にすべてをかける。気合いの声「猿叫（えんきょう）」で知られる。'],
+ hayato:['歴史','隼人','古代、南九州に暮らした人々。朝廷の記録に「隼人」の名で登場する。'],
+ tsurumaru:['歴史','鶴丸城','鹿児島城の別名。天守を持たない屋形づくりの城で、御楼門は2020年に復元された。'],
+ hogen:['文化','鹿児島弁','「あいがとさげもした」＝ありがとうございました。「てげてげ」＝ほどほどに。「だいやめ」＝一日の疲れをいやす晩酌。'],
+ shirokuma:['特産','白くま','練乳をかけたかき氷にフルーツや豆をのせた鹿児島名物。天文館が発祥とされる。'],
+ xavier:['歴史','ザビエル来航','1549年、宣教師フランシスコ・ザビエルが鹿児島に上陸し、日本に初めてキリスト教を伝えた。'],
+ satsuei:['歴史','薩英戦争','1863年、生麦事件をきっかけに薩摩藩とイギリス艦隊が鹿児島湾で戦った。戦いのあと両者は接近し、薩摩は若者をイギリスへ留学させた。'],
+ nariakira:['歴史','島津斉彬と集成館','第11代藩主・斉彬が磯に反射炉やガラス工場などを建てた。旧集成館は2015年、世界文化遺産「明治日本の産業革命遺産」の一部に。'],
+ kiriko:['特産','薩摩切子','斉彬のころに生まれたガラス工芸。色ガラスを削ってできる、色の境目の「ぼかし」が特徴。'],
+ sengan:['地理','仙巌園と錦江湾','島津家の別邸・仙巌園は桜島を築山、錦江湾を池に見立てた庭園。錦江湾は鹿児島湾の別名。'],
+ ferry:['地理','桜島フェリー','鹿児島港と桜島を約15分で結び、24時間運航している。'],
+ bontan:['特産品','阿久根のボンタン','阿久根市の特産品。直径20cmほどにもなる大きなかんきつで、皮は砂糖づけのお菓子にもなる。'],
+ akatsuchi:['特産品','赤土ばれいしょ','長島町の赤い土で育つじゃがいも。冬にも育てられ、早い時期に出荷される。'],
+ buri:['特産品','長島のブリ','長島町はブリの養殖がさかんで、育てたブリは海外にも輸出されている。'],
+ take:['特産品','さつま町の竹','さつま町は竹林が多く、竹細工やタケノコで知られる。'],
+ hishikari:['地理','菱刈鉱山','伊佐市にある金山。日本で今も大規模に金をほり出している数少ない鉱山。'],
+ tsuru:['地理','出水のツル','毎年冬、1万羽をこえるナベヅル・マナヅルなどが出水平野へ渡ってくる。渡来地は国の特別天然記念物。'],
+ chiranCha:['特産','知覧茶','知覧は鹿児島を代表する茶どころ。鹿児島県は全国トップクラスのお茶の産地。'],
+ buke:['歴史','知覧武家屋敷','石垣と生垣が続く町並みは「薩摩の小京都」とよばれる。'],
+ heiwa:['歴史','知覧特攻平和会館','太平洋戦争末期の特攻隊員の遺書や写真を展示し、平和の大切さを伝えている。'],
+ katsuo:['特産','枕崎のかつお節','かつお節の一大産地。ゆでて、いぶして、カビづけを重ねる本枯節は完成まで半年ほどかかる。'],
+ atsuhime:['歴史','篤姫（天璋院）','今和泉島津家（今の指宿市）に生まれ、幼名は於一（おかつ）。斉彬の養女となり13代将軍徳川家定の御台所に。江戸城無血開城の際は徳川家を守るため力を尽くし、生涯鹿児島に帰らなかったと伝わる。'],
+ sunamushi:['地理','砂むし温泉','指宿の海岸にわく温泉で温まった砂に体をうずめる、めずらしい入浴法。'],
+ kaimon:['地理','開聞岳','標高924m。美しい円すい形から「薩摩富士」とよばれる。'],
+ ikeda:['地理','池田湖','九州最大の湖。大ウナギがすむことで知られ、謎の生物「イッシー」伝説もある。'],
+ sekigahara:['歴史','島津の退き口','1600年の関ヶ原の戦いで、島津義弘の軍は敵の大軍の中を正面突破して退却した。兵が残って追手を食い止める「捨て奸（すてがまり）」で義弘を守り、薩摩に帰り着いたのは80人ほどだったという。'],
+ seihoko:['歴史','加治木と義弘','島津義弘は晩年を加治木で過ごした。加治木の精矛神社は義弘をまつる。'],
+ kurozu:['特産','福山の黒酢','霧島市福山で約200年前から、屋外にならべた壺で米を発酵させて作られている。'],
+ kirishimaNP:['地理','霧島と天孫降臨','1934年、日本で最初の国立公園の一つに。高千穂峰の山頂には「天の逆鉾」が立ち、霧島神宮は天孫降臨の神ニニギノミコトをまつる。'],
+ honeymoon:['歴史','龍馬の新婚旅行','1866年、坂本龍馬と妻お龍が霧島を旅した。「日本初の新婚旅行」といわれる。'],
+ uenohara:['歴史','上野原遺跡','霧島市にある約9500年前の縄文時代のむらの跡。早い時期の定住のむらとして知られる。'],
+ kurobuta:['特産','かごしま黒豚','さつまいもを混ぜたエサで育てると、肉のうまみが増すといわれる鹿児島ブランドの豚。'],
+ imo:['特産','さつまいもと芋焼酎','18世紀初め、山川の前田利右衛門が琉球から持ち帰り広めたと伝わる。薩摩から全国に広まったので「さつまいも」。芋焼酎の原料にもなる。'],
+ uchinoura:['地理','内之浦宇宙空間観測所','大隅半島の肝付町にあるJAXAのロケット発射場。小惑星探査機「はやぶさ」もここから打ち上げられた。'],
+ sata:['地理','佐多岬','九州本土最南端の岬。晴れた日には種子島や屋久島が見える。'],
+ daikon:['特産','桜島大根','世界一大きい大根としてギネス記録に認定。重さ30kgをこえるものもある。'],
+ komikan:['特産','桜島小みかん','直径4〜5cmほど。「世界一小さいみかん」ともいわれ、甘みが強い。'],
+ taisho:['地理','大正大噴火','1914年1月の噴火で流れ出た溶岩が海峡をうめ、桜島は大隅半島と陸続きになった。'],
+ kinenhi:['歴史','桜島爆発記念碑','大正噴火の前、測候所は「噴火の心配はない」としていた。のちに建てられた碑には「理論を信じきらず、異変を感じたら早く逃げよ」という教えが刻まれている。'],
+ dokabai:['地理','ドカ灰','桜島の大量の降灰を鹿児島ではこうよぶ。鹿児島市では灰を集める「克灰袋」が配られる。'],
+ shirasu:['地理','シラス台地','南九州に広がる、火山の噴出物が積もってできた白っぽい台地。水はけがよく、さつまいもや茶の栽培に使われてきた。'],
+ garappa:['文化','ガラッパ','鹿児島に伝わるカッパの仲間。川や沼にすむといわれる。'],
+ teppo:['歴史','鉄砲伝来','1543年、ポルトガル人の乗った船が種子島南端の門倉岬付近に流れ着き鉄砲が伝わった。島主・種子島時堯は鉄砲を買い、刀鍛冶の八板金兵衛に製法を研究させた。'],
+ space:['地理','種子島宇宙センター','日本最大のロケット発射場。「世界一美しい発射場」ともいわれ、H3ロケットなどが打ち上げられる。'],
+ miyanoura:['地理','宮之浦岳と世界遺産','宮之浦岳（1936m）は九州最高峰。屋久島は1993年、白神山地とともに日本初の世界自然遺産になった。'],
+ ame:['地理','屋久島の雨','「ひと月に35日雨が降る」といわれるほど雨が多く、豊かな森と苔を育てている。'],
+ jomon:['地理','縄文杉','屋久島最大級の屋久杉。樹齢は2000年以上から7200年まで諸説ある。'],
+ kikai:['地理','鬼界カルデラ','薩摩半島の南の海底にある巨大カルデラ。約7300年前の大噴火で、南九州の縄文の人々の暮らしは大きな打撃を受けた。'],
+ tsumugi:['特産','大島紬','奄美の伝統的な絹織物。テーチ木（シャリンバイ）と泥田で染める「泥染め」で深い黒褐色になる。'],
+ keihan:['特産','鶏飯（けいはん）','ごはんに鶏肉・錦糸卵・しいたけなどをのせ、鶏スープをかける奄美の郷土料理。'],
+ amamiWH:['地理','奄美の世界自然遺産','2021年、奄美大島・徳之島・沖縄島北部・西表島が世界自然遺産に。アマミノクロウサギは特別天然記念物。'],
+ saigoAmami:['歴史','西郷と奄美','1859年から約3年、西郷吉之助は奄美大島の龍郷で暮らし、島の女性・愛加那と家庭をもった。'],
+ saigoOkubo:['歴史','西郷と大久保','加治屋町で兄弟のように育ち、ともに明治維新を進めた二人。のちに道を分かち、西郷は1877年の西南戦争で城山に散り、大久保は翌年東京で暗殺された。'],
+ keiten:['歴史','敬天愛人','「天を敬い、人を愛する」。西郷隆盛が好んで書いた言葉。'],
+ kenmun:['文化','ケンムン','奄美に伝わる、ガジュマルの木にすむといわれる妖怪。いたずら好きとされる。'],
+};
+Object.assign(DEX,{
+ fumoto:['歴史','外城と麓','薩摩藩は領内各地に「外城（とじょう）」という武士の集落をおき、その中心を「麓」とよんだ。出水麓は肥後との国境を守る大切な外城だった。'],
+ teien:['文化','知覧の武家屋敷庭園','遠くの母ヶ岳を景色に取りこむ「借景」の庭。7つの庭園が国の名勝に指定されている。'],
+ bonotsu:['歴史','坊津','かつて「日本三津」のひとつに数えられた港町。古くから海外へ渡る船が行き来した。'],
+ kibinago:['特産','キビナゴ','銀色の帯がある小魚。鹿児島では刺身を酢味噌で食べ、花のように皿に並べる。'],
+ ganjin:['歴史','鑑真の来日','唐の高僧・鑑真は5度の渡航失敗と失明をのりこえ、753年に薩摩の秋目に上陸した。のちに奈良に唐招提寺をひらいた。'],
+ ipponzuri:['特産','かつお一本釣り','カツオを一匹ずつ竿で釣りあげる漁。魚を傷めにくく、獲りすぎない漁とされる。'],
+ osumiSat:['歴史','人工衛星「おおすみ」','1970年2月11日、内之浦から打ち上げられた日本初の人工衛星。4回の失敗のあと、5回目で成功した。'],
+ koshikiGeo:['地理','甑島と鹿の子断崖','薩摩半島の西の海にうかぶ島々。長い年月をかけて積もった地層が、断崖にあらわれている。'],
+ kyoryu:['地理','甑島の恐竜化石','甑島では恐竜などの化石が見つかっている。'],
+ toshidon:['文化','甑島のトシドン','大晦日の夜、子どもの家を訪れてしかり、ほめ、歳餅をあたえる来訪神の行事。ユネスコの無形文化遺産に登録されている。'],
+ togyu:['文化','徳之島の闘牛','牛どうしが角をつきあわせて力くらべをする、徳之島で盛んな伝統行事。かけ声は「ワイド！」。'],
+ erabuCave:['地理','沖永良部島の鍾乳洞','サンゴ礁が隆起してできた島で、石灰岩が雨水に溶けてできた鍾乳洞が多い。'],
+ erabuYuri:['特産','えらぶゆり','沖永良部島で育てられる白いユリ。かつては球根が海外へも輸出された。'],
+ erabuSaigo:['歴史','西郷と沖永良部島','1862年、西郷は沖永良部島に流され牢に入れられた。島役人・土持政照の助けを受け、牢の中で書を読み島の子どもに学問を教えた。'],
+ yoron:['地理','与論島と百合ヶ浜','鹿児島県最南端の島。潮が引いたときだけ沖にあらわれる白い砂浜「百合ヶ浜」で知られる。'],
+ yamawaro:['文化','ヤマワロ（山童）','九州には、カッパは秋になると山に入って「ヤマワロ」になり、春に川へもどるという言い伝えがある。'],
+ himehabu:['地理','ヒメハブ','奄美群島などにすむ小型の毒ヘビ。ずんぐりした体つきで、動きはゆっくりしている。'],
+ kenmunmachi:['文化','ケンムンマチ','奄美では、夜の山や海べに見えるふしぎな火を、ケンムンの火「ケンムンマチ」とよぶという。'],
+ kenpo:['文化','与論献奉','客をもてなすため、口上をのべて杯をまわす与論島の風習。'],
+});
+const DEXN=Object.keys(DEX).length;
+const DCOL={地理:'#2b7a4b',特産:'#b5652a',歴史:'#8a2f3a',文化:'#4a4a9a'};
+
+/* ================= 仲間・わざ・装備・道具 ================= */
+const CH={
+ hayato:{n:'ハヤト',c:'#2b4c9c',hair:'#151515',b:[32,6,10,6,8],g:[9,2,3.2,2,2],sp:[[1,'jigen'],[6,'hayabusa'],[13,'sakura']],cls:'郷中の若者',w:'bokuto'},
+ ichizo:{n:'イチゾウ',c:'#5a3d7a',hair:'#222',b:[24,14,7,4,7],g:[6,4,2.2,1.6,2],sp:[[1,'hansharo'],[5,'gunryaku'],[10,'gouka']],cls:'城下の秀才',w:'tessen'},
+ okatsu:{n:'オカツ',c:'#b0405a',hair:'#2a1a12',b:[22,16,5,4,9],g:[5.5,4,1.8,1.6,2.4],sp:[[1,'inori'],[6,'yukemuri'],[10,'norito']],cls:'今和泉の巫女',w:'naginata'},
+ toki:{n:'トキ',c:'#2f6b4a',hair:'#3a2414',b:[26,10,9,5,10],g:[7,3,3,1.8,2.5],sp:[[1,'hinawa'],[9,'hayago']],cls:'種子島の鉄砲撃ち',w:'hinawaju'},
+ kichi:{n:'キチノスケ',c:'#3a3a3a',hair:'#111',b:[260,60,85,55,12],g:[0,0,0,0,0],sp:[[1,'keiten']],cls:'郷中の師匠',ai:1},
+};
+const SP={
+ jigen:{n:'示現の太刀',mp:3,t:'one',pow:1.8,d:'薩摩の剣術・示現流の一撃。初太刀にすべてをかける。'},
+ hayabusa:{n:'隼人の剣舞',mp:6,t:'all',pow:1,d:'古代南九州の人々「隼人」の名を持つ剣舞。敵全体を斬る。'},
+ sakura:{n:'桜島おろし',mp:10,t:'all',pow:1.7,d:'火の山から吹き下ろす熱風の剣。敵全体に大ダメージ。'},
+ hansharo:{n:'反射炉の炎',mp:3,t:'mone',mag:14,d:'反射炉は鉄を溶かして大砲を造るための炉。敵一体を焼く。'},
+ gunryaku:{n:'軍略の号令',mp:4,t:'buff',d:'戦いのあいだ、味方全員のこうげき力を上げる。'},
+ gouka:{n:'集成館の業火',mp:9,t:'mall',mag:40,d:'集成館の炉の炎を呼び出し、敵全体を焼く。'},
+ inori:{n:'いやしの祈り',mp:3,t:'heal1',amt:40,d:'味方一人のHPを回復。'},
+ yukemuri:{n:'指宿の湯けむり',mp:8,t:'healall',amt:50,d:'温泉の町・指宿の湯の力で、味方全員を回復。'},
+ norito:{n:'よみがえりの祝詞',mp:15,t:'revive',d:'たおれた仲間を生き返らせる。'},
+ hinawa:{n:'火縄撃ち',mp:3,t:'pierce',pow:1.9,d:'種子島に伝わった火縄銃の一撃。守りを無視する。'},
+ hayago:{n:'早合連射',mp:7,t:'all',pow:1.25,d:'「早合」は弾と火薬をひとまとめにした道具。敵全体を撃つ。'},
+ keiten:{n:'敬天愛人',mp:10,t:'healall',amt:120,d:'天を敬い、人を愛する。味方全員を大きく回復。'},
+};
+const EQ={
+ bokuto:{n:'樫の木刀',k:'w',v:4,p:0,who:['hayato'],d:'示現流の稽古では、立ち木を木刀で打ち続けた。'},
+ satsumaKatana:{n:'薩摩拵えの刀',k:'w',v:12,p:150,who:['hayato'],d:'薩摩の侍が使った実戦向きの刀。示現流の激しい打ち込みに耐える。'},
+ jigenTachi:{n:'示現の大太刀',k:'w',v:22,p:700,who:['hayato'],d:'示現流は「チェスト」のかけ声でも知られる。'},
+ yakusugi:{n:'屋久杉の木刀',k:'w',v:32,p:1800,who:['hayato'],d:'屋久杉は樹齢1000年をこえる杉。江戸時代には屋根板（平木）にして年貢として納められた。'},
+ sakuraKen:{n:'桜島溶岩の剣',k:'w',v:44,p:3000,who:['hayato'],d:'桜島の溶岩から鍛えたと伝わる剣。'},
+ tessen:{n:'鉄扇',k:'w',v:3,p:0,who:['ichizo'],d:'鉄の骨でできた扇。武士の護身具。'},
+ kirikoOgi:{n:'切子の軍扇',k:'w',v:9,p:180,who:['ichizo'],d:'薩摩切子は斉彬のころに生まれたガラス工芸。色の境目の「ぼかし」が美しい。'},
+ hansharoTsue:{n:'反射炉の鉄杖',k:'w',v:18,p:700,who:['ichizo'],d:'反射炉で溶かした鉄で作った杖。'},
+ tenguUchiwa:{n:'天狗の羽うちわ',k:'w',v:24,p:1400,who:['ichizo'],d:'山にすむ天狗が持つといわれる羽うちわ。'},
+ suzuTsue:{n:'薩摩錫の杖',k:'w',v:28,p:1700,who:['ichizo'],d:'薩摩錫器は鹿児島の伝統工芸。かつて谷山の錫山で錫がとれた。'},
+ naginata:{n:'なぎなた',k:'w',v:4,p:0,who:['okatsu'],d:'武家の女性がたしなんだ武芸の道具。'},
+ imaizumiNaginata:{n:'今和泉のなぎなた',k:'w',v:11,p:260,who:['okatsu'],d:'篤姫の生まれた今和泉の社に伝わるなぎなた。'},
+ gohei:{n:'霧島の御幣杖',k:'w',v:20,p:750,who:['okatsu'],d:'霧島神宮は天孫降臨の神ニニギノミコトをまつる。'},
+ gajumaru:{n:'ガジュマルの杖',k:'w',v:30,p:1900,who:['okatsu'],d:'ガジュマルは奄美に生える大木。ケンムンがすむ木と伝えられる。'},
+ hinawaju:{n:'火縄銃',k:'w',v:14,p:0,who:['toki'],d:'種子島に伝わった火縄銃。日本では「種子島」ともよばれた。'},
+ kairyou:{n:'改良種子島銃',k:'w',v:24,p:900,who:['toki'],d:'島の鍛冶が改良を重ねた鉄砲。'},
+ yaitaJu:{n:'八板の名銃',k:'w',v:34,p:1900,who:['toki'],d:'刀鍛冶・八板金兵衛の技を受けつぐ名銃。'},
+ momen:{n:'木綿の着物',k:'a',v:2,p:0,who:['*'],d:'動きやすい木綿の着物。'},
+ gasuri:{n:'薩摩絣の着物',k:'a',v:6,p:100,who:['*'],d:'薩摩絣は紺地に白い細かな模様を織り出した織物。'},
+ kurourushi:{n:'黒漆の胴',k:'a',v:12,p:400,who:['*'],d:'黒い漆を塗った丈夫な胴。'},
+ tsumugi:{n:'大島紬の衣',k:'a',v:22,p:2000,who:['*'],d:'泥染めで知られる奄美の絹織物。軽くて丈夫。'},
+ yogan:{n:'溶岩石の鎧',k:'a',v:30,p:2800,who:['*'],d:'桜島の溶岩石をはりあわせた鎧。'},
+ takakumaHaori:{n:'高隈の羽織',k:'a',v:27,p:0,who:['*'],d:'大隅半島の高隈山地にちなんだ羽織。山の冷たい風をふせぐ。'},
+ hayatoTate:{n:'隼人の盾',k:'a',v:38,p:0,who:['hayato'],d:'古代の隼人が宮殿の門を守るときに持った盾。赤・白・黒の渦の模様が描かれている。'},
+};
+const ITEMS={
+ karukan:{n:'かるかん',p:10,hp:30,t:'one',d:'山芋・米粉・砂糖の蒸し菓子。HP+30'},
+ tonkatsu:{n:'黒豚とんかつ',p:40,hp:90,t:'one',d:'かごしま黒豚のとんかつ。HP+90'},
+ cha:{n:'知覧茶',p:60,mp:20,t:'one',d:'鹿児島は全国有数の茶どころ。MP+20'},
+ mikan:{n:'桜島小みかん',p:60,hp:60,mp:10,t:'one',d:'「世界一小さいみかん」とも。HP+60 MP+10'},
+ omamori:{n:'霧島のお守り',p:200,t:'revive',d:'たおれた仲間を生き返らせる。'},
+ shirokuma:{n:'白くま',p:300,hp:999,t:'all',d:'練乳かき氷の鹿児島名物。味方全員のHPを全回復'},
+ tomoshibi:{n:'道しるべの灯',p:40,t:'escape',d:'迷宮の入口までもどれる。'},
+};
+const MON={
+ hokusatsu:[{n:'灰ヅル',e:'🦢',mi:'tsuru',m:[.9,1.05,.8],dex:'tsuru',note:'出水に渡ってくるツルが、灰をあびて魔物になった'},{n:'ボンタン坊',e:'🍈',mi:'bontan',m:[1.15,.95,1.1],dex:'bontan'},{n:'赤土いもっこ',e:'🥔',mi:'imokko',m:[1.1,1,1],dex:'akatsuchi'},{n:'ブリ大将',e:'🐟',mi:'buri',m:[1,1.1,1],dex:'buri'},{n:'竹の子忍者',e:'🎋',mi:'takenoko',m:[.85,1.15,.9],dex:'take'},{n:'金鉱ネズミ',e:'🐭',mi:'kinnezumi',m:[.9,.9,1.2],gm:2.5,dex:'hishikari',note:'金をかかえて離さない。たおすとお金を多めに落とす'}],
+ joka:[{n:'灰だまり',e:'🌫️',mi:'haidamari',m:[1,.9,.8],dex:'dokabai',note:'「ドカ灰」がかたまった魔物'},{n:'ガラッパ',e:'🐸',mi:'garappa',m:[.9,1.1,1],dex:'garappa'},{n:'灰ガラス',e:'🐦',mi:'haigarasu',m:[.7,1,.7]}],
+ nansatsu:[{n:'砂むし入道',e:'👻',mi:'sunamushi',m:[1.1,1,.9]},{n:'ウナギ小僧',e:'🐟',mi:'unagi',m:[.9,1.1,1]},{n:'灰だまり',e:'🌫️',mi:'haidamari',m:[1,.9,.8],dex:'dokabai'}],
+ osumi:[{n:'灰イノシシ',e:'🐗',mi:'inoshishi',m:[1.2,1.1,1]},{n:'灰ガラス',e:'🐦',mi:'haigarasu',m:[.7,1,.7]},{n:'シラスもぐら',e:'🦔',mi:'shirasu',m:[1,.9,1.3],dex:'shirasu'}],
+ kirishima:[{n:'天狗の子',e:'👺',mi:'tengu',m:[1,1.1,1]},{n:'硫黄の鬼火',e:'🔥',mi:'onibi',m:[.8,1.1,.8],sp:1},{n:'灰イノシシ',e:'🐗',mi:'inoshishi',m:[1.2,1.1,1]}],
+ tane:[{n:'からくり足軽',e:'🤖',mi:'ashigaru',m:[1,1,1.3]},{n:'迷子ロケット',e:'🚀',mi:'rocket',m:[.8,1.1,.8],sp:1},{n:'火縄の亡霊',e:'👻',mi:'borei',m:[.9,1.2,.9]}],
+ yaku:[{n:'灰ヤクザル',e:'🐒',mi:'yakuzaru',m:[1,1.1,1]},{n:'苔だま',e:'🍀',mi:'kokedama',m:[1.3,.9,1.1]},{n:'ヤクシカの影',e:'🦌',mi:'yakushika',m:[1,1,1]}],
+ amami:[{n:'灰ハブ',e:'🐍',mi:'habu',m:[1,1.2,.9]},{n:'灰コウモリ',e:'🦇',mi:'komori',m:[.9,1,1]},{n:'迷いケンムン',e:'👾',mi:'kenmun',m:[1,1,1],sp:1,dex:'kenmun'}],
+ sakura:[{n:'火山弾ゴーレム',e:'🪨',mi:'golem',m:[1.3,1,1.3]},{n:'灰の鬼',e:'👹',mi:'oni',m:[1,1.15,1]},{n:'溶岩トカゲ',e:'🦎',mi:'tokage',m:[.9,1.1,.9],sp:1}],
+};
+const TIER={hokusatsu:1.8,joka:1,nansatsu:2,osumi:3,kirishima:4,tane:5,yaku:6,amami:7,sakura:8};
+MON.koshiki=MON.nansatsu.slice();TIER.koshiki=3.5;
+/* ===== 色ちがいモンスター ===== */
+const SH='drop-shadow(0 6px 0 #0006)';
+const TN={red:`sepia(1) saturate(4) hue-rotate(-38deg) ${SH}`,gold:`sepia(1) saturate(3.2) hue-rotate(2deg) brightness(1.18) drop-shadow(0 0 14px #ffd86b)`,
+ blue:`sepia(1) saturate(3) hue-rotate(175deg) ${SH}`,green:`sepia(1) saturate(2.6) hue-rotate(55deg) ${SH}`,purple:`sepia(1) saturate(3) hue-rotate(235deg) ${SH}`,
+ brown:`sepia(1) saturate(1.8) brightness(.8) ${SH}`,steel:`grayscale(1) brightness(1.15) contrast(1.35) ${SH}`,dark:`brightness(.55) contrast(1.4) drop-shadow(0 0 10px #000)`,
+ ghost:`grayscale(1) brightness(1.6) drop-shadow(0 0 14px #cfe8ff)`,orange:`sepia(1) saturate(4) hue-rotate(-12deg) ${SH}`};
+const BASEM={};Object.values(MON).flat().forEach(m=>{if(m.mi&&!BASEM[m.mi])BASEM[m.mi]=m;});
+const VAR=(mi,o)=>({...BASEM[mi],dex:undefined,note:undefined,sp:BASEM[mi].sp,...o});
+const GOLD=VAR('haidamari',{n:'黄金の灰だまり',tint:TN.gold,metal:1,m:[.35,.6,1],xm:25,gm:6,note:'めったに出会えない、金色にかがやく灰だまり。すぐに逃げる！'});
+MON.nansatsu.push(VAR('garappa',{n:'海ガラッパ',tint:TN.blue,m:[1.1,1.1,1.1]}));
+MON.osumi.push(VAR('haidamari',{n:'赤灰だまり',tint:TN.red,m:[1.2,1.15,1]}),VAR('golem',{n:'シラスゴーレム',tint:TN.ghost,m:[1.1,.9,1.6],dex:'shirasu',note:'シラスの土がかたまった巨人'}));
+MON.kirishima.push(VAR('garappa',{n:'ヤマワロ',tint:TN.brown,m:[1.2,1.1,1.1],dex:'yamawaro',note:'秋に山へ入ったカッパは「ヤマワロ」になるという'}),VAR('kokedama',{n:'紅葉だま',tint:TN.orange,m:[1.1,1,1]}),VAR('oni',{n:'青鬼',tint:TN.blue,m:[1.1,1.2,1]}));
+MON.hokusatsu.push(VAR('tsuru',{n:'ナベ灰ヅル',tint:TN.dark,m:[1.05,1.1,.9]}),VAR('bontan',{n:'青ボンタン',tint:TN.green,m:[1.2,1,1.15]}),VAR('takenoko',{n:'紅竹忍者',tint:TN.red,m:[.95,1.2,.95]}));
+MON.koshiki.push(VAR('sunamushi',{n:'黒砂入道',tint:TN.dark,m:[1.2,1.1,1.1]}));
+MON.tane.push(VAR('ashigaru',{n:'鉄張り足軽',tint:TN.steel,m:[1.1,1,1.6]}),VAR('rocket',{n:'流れ星ロケット',tint:TN.gold,m:[.9,1.3,.9],sp:1}));
+MON.yaku.push(VAR('tengu',{n:'青天狗',tint:TN.blue,m:[1.1,1.15,1.1]}),VAR('yakuzaru',{n:'ボスザル',tint:TN.orange,m:[1.4,1.2,1.1],xm:1.5,note:'群れをまとめる大きなサル'}));
+MON.amami.push(VAR('habu',{n:'ヒメハブ',tint:TN.brown,m:[.8,1.2,.9],dex:'himehabu',note:'奄美にすむ小型の毒ヘビ。ずんぐりした体つき'}),VAR('onibi',{n:'ケンムンマチ',tint:TN.green,m:[.9,1.2,.9],sp:1,dex:'kenmunmachi',note:'奄美で夜の山に見える、ふしぎな火'}),VAR('unagi',{n:'ウツボ小僧',tint:TN.purple,m:[1.1,1.2,1]}));
+MON.sakura.push(VAR('oni',{n:'赤鬼',tint:TN.red,m:[1.1,1.25,1]}),VAR('inoshishi',{n:'溶岩イノシシ',tint:TN.red,m:[1.3,1.1,1.1]}),VAR('tokage',{n:'青炎トカゲ',tint:TN.blue,m:[1,1.2,1],sp:1}),VAR('borei',{n:'赤備えの亡霊',tint:TN.red,m:[1,1.3,1]}),VAR('yakushika',{n:'まぼろし鹿',tint:TN.ghost,m:[1,1.1,1.2]}));
+
+const BOSS={
+ ikeda:{n:'池田湖のヌシ',e:'🐉',hp:300,atk:32,def:14,agi:6,exp:400,gold:300,sp:'大うずまき'},
+ tengu:{n:'逆鉾の大天狗',e:'👺',hp:520,atk:46,def:24,agi:16,exp:800,gold:500,sp:'逆鉾おろし'},
+ karakuri:{n:'からくり大筒',e:'⚙️',hp:700,atk:54,def:40,agi:6,exp:1200,gold:700,sp:'大筒砲'},
+ kodama:{n:'千年杉の木霊',e:'🌲',hp:900,atk:60,def:34,agi:10,exp:1600,gold:800,sp:'千年の根'},
+ kenmun:{n:'灰のケンムン',e:'👾',hp:1000,atk:66,def:36,agi:22,exp:2000,gold:900,sp:'ガジュマルしばり'},
+ ichizo:{n:'灰に呑まれたイチゾウ',e:'🧑‍🎤',hp:900,atk:62,def:36,agi:14,exp:2200,gold:0,sp:'反射炉の黒炎'},
+ takakuma:{n:'シラスの大蛇',e:'🐍',hp:1150,atk:70,def:38,agi:16,exp:2400,gold:1000,sp:'シラスくずれ'},
+ final:{n:'灰の大王',e:'🌋',hp:1900,atk:78,def:46,agi:18,exp:0,gold:0,sp:'大噴火',two:1},
+};
+BOSS.ichizo.e='🥷';BOSS.ichizo.img='img/ichizo.jpg';BOSS.ichizo.corrupt=1;BOSS.final.img='img/king.jpg';BOSS.ikeda.mi='b_ikeda';BOSS.tengu.mi='b_tengu';BOSS.kodama.mi='b_kodama';BOSS.kenmun.mi='b_kenmun';BOSS.karakuri.mi='b_karakuri';BOSS.takakuma.mi='b_takakuma';
+const SEALN={nansatsu:'南薩',kirishima:'霧島',tane:'種子島',yaku:'屋久島',amami:'奄美'};
+
+/* ================= 状態 ================= */
+const KEY='satsumaQuest_v2';
+const need=L=>Math.floor(8*L**1.9)+4;
+let S;
+function mkMember(id,lv){const m={id,lv,exp:0,hp:1,mp:0,w:CH[id].w||null,a:id==='kichi'?null:'momen'};const s=mst(m);m.hp=s.mhp;m.mp=s.mmp;return m;}
+function mst(m){const c=CH[m.id],L=m.lv-1,w=m.w?EQ[m.w].v:0,a=m.a?EQ[m.a].v:0;
+  return{mhp:Math.round(c.b[0]+c.g[0]*L),mmp:Math.round(c.b[1]+c.g[1]*L),atk:Math.round(c.b[2]+c.g[2]*L)+w,def:Math.round(c.b[3]+c.g[3]*L)+a,agi:Math.round(c.b[4]+c.g[4]*L)};}
+const spellsOf=m=>CH[m.id].sp.filter(([l])=>l<=m.lv).map(([,k])=>k);
+function newGame(){S={map:'field',x:19,y:19,dir:'d',party:[mkMember('hayato',1)],stash:{},gold:60,items:{karukan:4},f:{},seals:{},dex:{},opened:{},inn:'kagoshima',steps:0,trail:[],dg:null};}
+const hero=()=>S.party.find(m=>m.id==='hayato');
+const alive=()=>S.party.filter(m=>m.hp>0);
+const nm=m=>CH[m.id].n;
+function heldSeals(){if(S.f.betray&&!S.f.reunite)return S.seals.amami?1:0;return Object.keys(S.seals).length;}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true;}catch(e){return false;}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.party){S=s;return true;}}catch(e){}return false;}
+function hasSave(){try{return!!localStorage.getItem(KEY);}catch(e){return false;}}
+function addMember(id,lv){if(S.party.find(m=>m.id===id))return;const m=S.stash[id]||mkMember(id,lv);delete S.stash[id];if(m.lv<lv){m.lv=lv;}const s=mst(m);m.hp=s.mhp;m.mp=s.mmp;S.party.push(m);}
+function removeMember(id){const i=S.party.findIndex(m=>m.id===id);if(i<0)return;S.stash[id]=S.party[i];S.party.splice(i,1);}
+
+/* ================= 画面の部品 ================= */
+const ov=$('#ov');let busy=false;
+function show(html,cls){if(!ov.classList.contains('on'))ov._open=performance.now();ov.className='on'+(cls?' '+cls:'');ov.innerHTML=html;}
+const ghost=()=>performance.now()-(ov._open||0)<450;
+function hide(){ov.className='';ov.innerHTML='';ov.onclick=null;}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2300);}
+function say(lines,who,opt={}){
+  if(typeof lines==='string')lines=[lines];
+  return new Promise(res=>{
+    let i=0,tm=null,full=false;
+    const render=()=>{let line=lines[i],w=who;const k=line.indexOf('|');if(k>0&&k<10){w=line.slice(0,k);line=line.slice(k+1);}
+      const pid=!opt.mem&&PORT[w];show(`<div class="win dlg ${opt.mem?'mem':''} ${pid?'hf':''}">${pid?`<img class="fc" src="${face(pid)}" alt="">`:''}${opt.head?`<div class="mh">${opt.head}</div>`:''}${w?`<div class="who">${w}</div>`:''}<div class="txt" id="tx"></div><div class="nxt">▼</div></div>`,opt.mem?'mem':opt.dark?'dark':'');
+      const tx=$('#tx');clearInterval(tm);
+      if(/</.test(line)){tx.innerHTML=line;full=true;return;}
+      let n=0;full=false;tm=setInterval(()=>{n+=2;tx.textContent=line.slice(0,n);if(n>=line.length){clearInterval(tm);full=true;}},28);
+      ov._line=line;};
+    render();
+    ov.onclick=()=>{if(ghost())return;if(!full){clearInterval(tm);$('#tx').innerHTML=ov._line;full=true;return;}SFX.blip();i++;if(i>=lines.length){clearInterval(tm);hide();res();}else render();};
+  });
+}
+const PORT={'ハヤト':'hayato','イチゾウ':'ichizo','オカツ':'okatsu','トキ':'toki','キチノスケ':'kichi','灰の大王':'king','灰の大王の声':'king','殿':'tono','隼之助':'haya','ミライ':'mirai','古書店の主人':'sofu'};
+const face=id=>`img/${id}_face.jpg`;
+function showCard(id,text){return new Promise(res=>{show(`<div class="win card"><img src="img/${id}.jpg" alt="${CH[id]?CH[id].n:''}"><div class="txt">${text}</div><div class="nxt">▼</div></div>`,'dark');ov.onclick=()=>{if(ghost())return;hide();res();};});}
+const memory=async(head,lines)=>{BGM.lock('memory');try{await say(lines,null,{mem:1,head:'― 時の記憶 ―　'+head});}finally{BGM.unlock();}};
+function choose(title,opts,sub){
+  return new Promise(res=>{
+    show(`<div class="win box"><div class="ttl">${title}</div>${sub?`<div class="sub">${sub}</div>`:''}<div class="opts">${opts.map((o,i)=>`<button data-i="${i}" ${o.dis?'disabled':''}>${o.t||o}${o.s?`<small>${o.s}</small>`:''}</button>`).join('')}</div></div>`);
+    ov.onclick=null;
+    ov.querySelectorAll('.opts button').forEach(b=>b.onclick=e=>{e.stopPropagation();if(ghost())return;SFX.sel();hide();res(+b.dataset.i);});
+  });
+}
+function addDex(id){if(!id||!DEX[id]||S.dex[id])return;S.dex[id]=1;toast(`📖 旅の手帳に「${DEX[id][1]}」`);}
+async function joinMsg(id){SFX.join();await showCard(id,`${CH[id].n}が なかまに くわわった！`);}
+
+/* ================= 描画 ================= */
+const cv=$('#cv'),ctx=cv.getContext('2d');const TS=32;let VW=11,VH=11;
+function resize(){const r=$('#stage').getBoundingClientRect();let vw=11;if(r.width>r.height*1.05&&r.height>0){vw=Math.round(11*r.width/r.height);if(vw%2===0)vw--;vw=clamp(vw,11,23);}VW=vw;VH=11;const d=Math.min(3,window.devicePixelRatio||1);cv.width=VW*TS*d;cv.height=VH*TS*d;ctx.setTransform(d,0,0,d,0,0);draw();}
+const COL={0:'#2763b0',1:'#5fae4f',2:'#3f8f45',3:'#8a6847',4:'#e2cf93',5:'#9d958a',6:'#5b3328',7:'#3a86c8'};
+function tri(x,y,w,h,c){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x+w/2,y);ctx.lineTo(x+w,y+h);ctx.lineTo(x,y+h);ctx.fill();}
+function curMap(){if(S.map==='field')return{W,H,t:FIELD};return dgFloor(S.dg.id,S.dg.f);}
+function drawTile(t,px,py,x,y){
+  if(t>=10){const d=DG[S.dg.id];
+    if(t===T.WALL){ctx.fillStyle=d.wall;ctx.fillRect(px,py,TS,TS);ctx.fillStyle='#0004';ctx.fillRect(px,py+TS-6,TS,6);ctx.fillStyle='#fff1';ctx.fillRect(px+2+hash(x,y)*16,py+4,10,3);return;}
+    ctx.fillStyle=d.floor;ctx.fillRect(px,py,TS,TS);ctx.fillStyle='#0002';ctx.fillRect(px+hash(x,y,2)*24,py+hash(x,y,3)*24,5,4);
+    if(t===T.DOWN||t===T.UP){ctx.fillStyle='#222';ctx.fillRect(px+5,py+5,22,22);ctx.fillStyle='#ccc';for(let i=0;i<4;i++)ctx.fillRect(px+7,py+(t===T.DOWN?8+i*5:23-i*5),18-i*4,2);}
+    if(t===T.CHEST||t===T.OPEN){ctx.fillStyle='#7a4a1e';ctx.fillRect(px+6,py+12,20,14);ctx.fillStyle='#e8b93a';ctx.fillRect(px+6,py+17,20,2);ctx.fillRect(px+14,py+15,4,6);if(t===T.CHEST){ctx.fillStyle='#8f5a26';ctx.fillRect(px+6,py+8,20,6);}else{ctx.fillStyle='#000';ctx.fillRect(px+8,py+13,16,3);}}
+    if(t===T.BOSS){ctx.fillStyle='#c8333a';ctx.beginPath();ctx.arc(px+16,py+16,11,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 16px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('！',px+16,py+17);}
+    return;}
+  ctx.fillStyle=COL[t];ctx.fillRect(px,py,TS,TS);
+  const h=hash(x,y,3);
+  if(t===0||t===7){ctx.fillStyle='#ffffff30';ctx.fillRect(px+4+h*14,py+8+h*12,8,2);ctx.fillRect(px+16-h*6,py+22,6,2);}
+  if(S&&S.era==='modern'&&S.map==='field'&&(t===1||t===4)){const dc=Math.min(...[[20,19],[42,28],[37,9],[8,4],[57,41],[13,31],[17,36],[30,11]].map(([a,b])=>Math.hypot(x-a,y-b)));const pr=dc<3?.55:dc<6?.25:.04;if(hash(x,y,9)<pr){ctx.fillStyle=t===4?'#cfc6a8':'#8fb27f';ctx.fillRect(px,py,TS,TS);ctx.fillStyle=['#e8e4dc','#c9d3dc','#d9c7b0'][Math.floor(hash(x,y,11)*3)];ctx.fillRect(px+5,py+6,22,22);ctx.fillStyle='#5a6b7a';for(let wy=0;wy<3;wy++)for(let wx=0;wx<3;wx++)ctx.fillRect(px+8+wx*6,py+9+wy*6,3,3);ctx.fillStyle='#0003';ctx.fillRect(px+5,py+26,22,2);return;}if(hash(x,y,13)<.5&&dc<6){ctx.fillStyle='#9a9a96';ctx.fillRect(px,py+13,TS,6);ctx.fillStyle='#fff8';ctx.fillRect(px+4,py+15.5,8,1);ctx.fillRect(px+20,py+15.5,8,1);}}
+  else if(t===1){ctx.fillStyle='#4c9a3f';ctx.fillRect(px+h*24,py+6+h*18,3,3);ctx.fillRect(px+20-h*10,py+24,2,4);}
+  else if(t===2){tri(px+3,py+6,14,18,'#1f5e2e');tri(px+14,py+10,15,18,'#26703a');ctx.fillStyle='#5a3b24';ctx.fillRect(px+9,py+24,2,4);ctx.fillRect(px+21,py+28,2,3);}
+  else if(t===3){tri(px+1,py+4,30,26,'#6b4d32');tri(px+8,py+4,15,9,'#e9e4d6');}
+  else if(t===4){ctx.fillStyle='#cdb77a';ctx.fillRect(px+h*20,py+10,3,2);ctx.fillRect(px+8,py+22-h*6,2,2);}
+  else if(t===5){ctx.fillStyle='#857e74';ctx.fillRect(px+h*22,py+6,4,3);ctx.fillRect(px+6,py+20+h*6,5,3);}
+  else if(t===6){tri(px+1,py+2,30,28,'#4a2a20');ctx.fillStyle='#ff6a2a';ctx.fillRect(px+12,py+4,8,4);}
+}
+function drawPlace(p,px,py){
+  const k=p.k;ctx.fillStyle='#0004';ctx.beginPath();ctx.ellipse(px+16,py+28,12,3,0,0,7);ctx.fill();
+  if(k==='cave'){const dd=DG[p.id],qs=dd.side?((S.q||{})[dd.side]||0):0;const done=dd.osumi?(!S.f.koyama||!!S.f.tate):dd.modern?!!S.f[dd.modern]:dd.side?(qs===0||qs>=2):(p.id!=='final'&&S.seals[dd.seal]);
+    ctx.fillStyle=p.id==='final'?'#3a1d16':'#4a3a2c';ctx.beginPath();ctx.arc(px+16,py+22,12,Math.PI,0);ctx.fill();ctx.fillRect(px+4,py+22,24,6);
+    ctx.fillStyle='#000';ctx.beginPath();ctx.arc(px+16,py+24,7,Math.PI,0);ctx.fill();ctx.fillRect(px+9,py+24,14,4);
+    if(!done){ctx.fillStyle='#ff3b3b';ctx.fillRect(px+24,py+2,5,9);ctx.fillRect(px+24,py+13,5,3);}return;}
+  if(k==='city'){ctx.fillStyle='#d9dde2';ctx.fillRect(px+3,py+8,12,20);ctx.fillStyle='#b9c2cc';ctx.fillRect(px+15,py+3,14,25);ctx.fillStyle='#4a6a8a';for(let i=0;i<4;i++){ctx.fillRect(px+5,py+11+i*4,8,2);ctx.fillRect(px+17,py+6+i*5,10,2);}ctx.fillStyle='#e04a3a';ctx.fillRect(px+20,py+1,4,3);return;}
+  if(k==='castle'){ctx.fillStyle='#f4efe3';ctx.fillRect(px+8,py+14,16,13);tri(px+4,py+8,24,8,'#3a3a46');tri(px+9,py+2,14,7,'#3a3a46');ctx.fillStyle='#333';ctx.fillRect(px+14,py+20,4,7);return;}
+  if(k==='shrine'){ctx.fillStyle='#d23a2a';ctx.fillRect(px+5,py+8,22,3);ctx.fillRect(px+7,py+13,18,2);ctx.fillRect(px+9,py+8,3,20);ctx.fillRect(px+20,py+8,3,20);return;}
+  if(k==='port'){ctx.fillStyle='#7a5230';ctx.fillRect(px+4,py+20,24,6);tri(px+12,py+4,12,15,'#f6f2e8');ctx.fillStyle='#5a3b24';ctx.fillRect(px+15,py+4,2,17);return;}
+  if(k==='rocket'){ctx.fillStyle='#f6f6f6';ctx.fillRect(px+13,py+6,6,20);tri(px+13,py+1,6,6,'#c8333a');ctx.fillStyle='#ff9a2a';ctx.fillRect(px+14,py+26,4,3);return;}
+  if(k==='sign'){ctx.fillStyle='#7a5230';ctx.fillRect(px+15,py+14,3,14);ctx.fillStyle='#e8c26a';ctx.fillRect(px+7,py+8,18,9);return;}
+  if(k==='factory'){ctx.fillStyle='#9a5b3c';ctx.fillRect(px+5,py+14,22,13);ctx.fillRect(px+20,py+4,5,10);return;}
+  if(k==='onsen'){ctx.fillStyle='#e2cf93';ctx.fillRect(px+5,py+16,22,11);ctx.strokeStyle='#fff';ctx.lineWidth=2;for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(px+10+i*6,py+14);ctx.quadraticCurveTo(px+13+i*6,py+9,px+10+i*6,py+4);ctx.stroke();}return;}
+  ctx.fillStyle='#efe6d2';ctx.fillRect(px+7,py+15,18,12);tri(px+4,py+6,24,10,'#7a4a2e');ctx.fillStyle='#5a3b24';ctx.fillRect(px+14,py+20,5,7);
+}
+const FIMG={};const fimg=id=>{if(!FIMG[id]){const i=new Image();i.onload=()=>render();i.src=`img/${id}_face.jpg`;FIMG[id]=i;}return FIMG[id];};
+const LOOK={hayato:{top:'#2f4f8f',low:'#1e1e24',belt:'#c8333a',hair:'#1b1b1b',acc:'#d8343c',pat:1,wpn:'sword'},
+ ichizo:{top:'#6a3f8f',low:'#26262b',belt:'#8c8c96',hair:'#222',wpn:'fan'},
+ okatsu:{top:'#f6f3ec',low:'#c8333a',belt:'#c8333a',hair:'#1d140f',acc:'#e0323a',long:1,wpn:'nagi'},
+ toki:{top:'#2f7a43',low:'#6b4a2a',belt:'#222',hair:'#5a3418',acc:'#e9b830',wpn:'gun'},
+ kichi:{top:'#262626',low:'#1e1e1e',belt:'#f3ebda',hair:'#111',big:1,wpn:'boku'}};
+const WSP={"mirai":{"w": 82, "h": 121, "ax": 40.9, "ay": 118.3},"hayato": {"w": 81, "h": 123, "ax": 40.4, "ay": 120.0}, "ichizo": {"w": 80, "h": 125, "ax": 39.6, "ay": 122.1}, "kichi": {"w": 111, "h": 139, "ax": 55.2, "ay": 135.3}, "toki": {"w": 82, "h": 119, "ax": 40.9, "ay": 115.7}, "okatsu": {"w": 69, "h": 121, "ax": 34.5, "ay": 117.9}};const WIMG={};const wimg=id=>{if(!WSP[id])return null;if(!WIMG[id]){const i=new Image();i.onload=()=>render();i.src=`img/w_${id}.webp`;WIMG[id]=i;}return WIMG[id].complete&&WIMG[id].naturalWidth?WIMG[id]:null;};
+let anim=null;
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function drawChar(px,py,m,dir,ph){
+  if(m.hp<=0){ctx.fillStyle='#0004';ctx.beginPath();ctx.ellipse(px+16,py+29,9,3,0,0,7);ctx.fill();
+    ctx.fillStyle='#7a5230';rr(px+9,py+7,14,22,3);ctx.fill();ctx.strokeStyle='#3a2414';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.fillStyle='#d8b27a';ctx.fillRect(px+15,py+11,2,13);ctx.fillRect(px+11,py+15,10,2);return;}
+  const wi=wimg(m.id);
+  if(wi){const g=WSP[m.id],row={d:0,l:1,r:2,u:3}[dir]??0,q=(ph||0)%.5,col=!ph||q>.42?1:(ph<.5?0:2),k=3;
+    ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(px+16,py+30,m.id==='kichi'?11:9,3,0,0,7);ctx.fill();
+    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+    ctx.drawImage(wi,col*g.w,row*g.h,g.w,g.h,px+16-g.ax/k,py+31-g.ay/k,g.w/k,g.h/k);return;}
+  const L=LOOK[m.id]||LOOK.hayato,sw=Math.sin((ph||0)*Math.PI*2),bob=Math.abs(sw)*1.4;
+  ctx.save();ctx.translate(px+16,py+31);if(L.big)ctx.scale(1.12,1.12);
+  ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(0,-1,10,3,0,0,7);ctx.fill();
+  ctx.translate(0,-bob);
+  const back=dir==='u',side=dir==='l'?-1:dir==='r'?1:0;
+  // 背中の持ち物（後ろ側）
+  ctx.lineCap='round';
+  if(L.wpn==='gun'&&!back){ctx.strokeStyle='#6b4423';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-10,-24);ctx.lineTo(9,-7);ctx.stroke();ctx.strokeStyle='#444';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-10,-24);ctx.lineTo(-4,-19);ctx.stroke();}
+  if(L.wpn==='nagi'){ctx.strokeStyle='#7a4a24';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-12,0);ctx.lineTo(-12,-34);ctx.stroke();ctx.fillStyle='#e8eef5';ctx.beginPath();ctx.moveTo(-12,-34);ctx.quadraticCurveTo(-6,-40,-10,-46);ctx.lineTo(-13,-34);ctx.fill();}
+  if(L.long&&!back){ctx.fillStyle=L.hair;rr(-10,-30,20,18,5);ctx.fill();}
+  // 足
+  ctx.fillStyle='#f3ebda';ctx.fillRect(-6,-5+sw*1.3,5,4);ctx.fillRect(1,-5-sw*1.3,5,4);
+  ctx.fillStyle='#5a3b24';ctx.fillRect(-6,-1.5+sw*1.3,5,1.5);ctx.fillRect(1,-1.5-sw*1.3,5,1.5);
+  // 袴
+  ctx.fillStyle=L.low;ctx.beginPath();ctx.moveTo(-8,-14);ctx.lineTo(8,-14);ctx.lineTo(9.5,-4);ctx.lineTo(-9.5,-4);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#0006';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,-13);ctx.lineTo(0,-5);ctx.stroke();
+  // 腕
+  ctx.fillStyle=L.top;rr(-12,-20+sw*1.5,4,8,2);ctx.fill();rr(8,-20-sw*1.5,4,8,2);ctx.fill();
+  ctx.fillStyle='#f0c8a0';ctx.beginPath();ctx.arc(-10,-11.5+sw*1.5,1.8,0,7);ctx.arc(10,-11.5-sw*1.5,1.8,0,7);ctx.fill();
+  // 胴
+  ctx.fillStyle=L.top;rr(-8.5,-21,17,9,3);ctx.fill();
+  if(L.pat){ctx.fillStyle='#ffffffaa';[[-5,-18],[3,-17],[-2,-15]].forEach(([x,y])=>{ctx.fillRect(x,y,2,.8);ctx.fillRect(x+.6,y-.6,.8,2);});}
+  if(!back){ctx.strokeStyle=m.id==='okatsu'?'#c8333a':'#f6f2e8';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(-3,-21);ctx.lineTo(0,-16);ctx.lineTo(3,-21);ctx.stroke();}
+  ctx.fillStyle=L.belt;ctx.fillRect(-8.5,-14,17,2.4);
+  // 前側の持ち物
+  if(L.wpn==='sword'){ctx.strokeStyle='#222';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(side<0?-6:6,-13);ctx.lineTo(side<0?-12:12,-3);ctx.stroke();ctx.fillStyle='#c9a24a';ctx.fillRect(side<0?-7:5,-14.5,2,2);}
+  if(L.wpn==='fan'&&!back){ctx.fillStyle='#3b78c4';ctx.beginPath();ctx.moveTo(10,-11);ctx.arc(10,-11,6,-2.4,-1.0);ctx.closePath();ctx.fill();ctx.fillStyle='#c8333a';ctx.beginPath();ctx.moveTo(10,-11);ctx.arc(10,-11,6,-1.6,-1.0);ctx.closePath();ctx.fill();}
+  if(L.wpn==='boku'){ctx.strokeStyle='#b08a52';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(6,-18);ctx.lineTo(15,-36);ctx.stroke();}
+  if(L.wpn==='gun'&&back){ctx.strokeStyle='#6b4423';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-10,-24);ctx.lineTo(9,-7);ctx.stroke();}
+  // 頭（手描き）
+  const hy=-27,r=10.5,HC=L.hair,SK=m.id==='toki'?'#e2b38a':m.id==='kichi'?'#e8bb92':'#f6d2b0';
+  const ol=()=>{ctx.strokeStyle='#161210';ctx.lineWidth=1.3;ctx.stroke();};
+  if(back){
+    if(L.long){ctx.fillStyle=HC;rr(-10,hy,20,17,6);ctx.fill();ol();}
+    ctx.fillStyle=HC;ctx.beginPath();ctx.arc(0,hy,r,0,7);ctx.fill();ol();
+    if(m.id!=='okatsu'&&m.id!=='toki'){ctx.beginPath();ctx.arc(0,hy-r+1,3.4,0,7);ctx.fill();ol();}
+    ctx.strokeStyle='#ffffff26';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-5,hy-6);ctx.quadraticCurveTo(-1,hy+1,-4,hy+8);ctx.moveTo(5,hy-7);ctx.quadraticCurveTo(2,hy+1,4,hy+8);ctx.stroke();
+    if(m.id==='hayato'){ctx.fillStyle=L.acc;ctx.fillRect(-10.5,hy-4,21,3);ctx.strokeStyle=L.acc;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(3,hy-3);ctx.quadraticCurveTo(9,hy+1,12,hy+7);ctx.moveTo(3,hy-3);ctx.quadraticCurveTo(7,hy+3,8,hy+10);ctx.stroke();}
+    if(m.id==='okatsu'){ctx.fillStyle=L.acc;ctx.beginPath();ctx.ellipse(-4.5,hy-9,4.5,2.8,-.5,0,7);ctx.ellipse(4.5,hy-9,4.5,2.8,.5,0,7);ctx.fill();ctx.fillStyle='#a81e26';ctx.beginPath();ctx.arc(0,hy-9,1.8,0,7);ctx.fill();}
+    if(m.id==='toki'){ctx.fillStyle=L.acc;ctx.fillRect(-10.5,hy-6,21,4);ctx.beginPath();ctx.moveTo(1,hy-4);ctx.lineTo(6,hy+5);ctx.lineTo(3,hy+5);ctx.closePath();ctx.fill();}
+  }else{
+    const f=side*3.2; // 顔の向き
+    // 後ろ髪
+    if(L.long){ctx.fillStyle=HC;rr(-11,hy-2,22,19,6);ctx.fill();ol();}
+    // 顔
+    ctx.fillStyle=SK;ctx.beginPath();ctx.ellipse(f*.3,hy+1.5,9.3,9,0,0,7);ctx.fill();ol();
+    // 耳
+    if(side){ctx.fillStyle=SK;ctx.beginPath();ctx.ellipse(-side*6,hy+2,2,2.6,0,0,7);ctx.fill();ol();}
+    // 髪（上）
+    ctx.fillStyle=HC;ctx.beginPath();
+    if(m.id==='hayato'){ctx.moveTo(-10.5,hy+2);ctx.lineTo(-11,hy-6);ctx.lineTo(-13,hy-9);ctx.lineTo(-8,hy-10);ctx.lineTo(-9,hy-14);ctx.lineTo(-3,hy-11.5);ctx.lineTo(-1,hy-16);ctx.lineTo(3,hy-11.5);ctx.lineTo(8,hy-14);ctx.lineTo(8,hy-10);ctx.lineTo(13,hy-9);ctx.lineTo(11,hy-5);ctx.lineTo(10.5,hy+2);ctx.lineTo(8,hy-2);ctx.lineTo(5+f,hy-1);ctx.lineTo(3+f,hy-4);ctx.lineTo(0+f,hy-1);ctx.lineTo(-3+f,hy-4);ctx.lineTo(-6+f,hy-1);ctx.lineTo(-8,hy-3);ctx.closePath();}
+    else if(m.id==='ichizo'){ctx.moveTo(-10,hy+1);ctx.quadraticCurveTo(-11,hy-11,0,hy-11);ctx.quadraticCurveTo(11,hy-11,10,hy+1);ctx.quadraticCurveTo(9,hy-4,4+f,hy-5);ctx.quadraticCurveTo(-2+f,hy-6,-6+f,hy-2);ctx.quadraticCurveTo(-8,hy-1,-10,hy+1);ctx.closePath();}
+    else if(m.id==='okatsu'){ctx.moveTo(-11,hy+8);ctx.quadraticCurveTo(-12,hy-11,0,hy-11);ctx.quadraticCurveTo(12,hy-11,11,hy+8);ctx.lineTo(8.5,hy+8);ctx.lineTo(8,hy-3);ctx.lineTo(-8,hy-3);ctx.lineTo(-8.5,hy+8);ctx.closePath();}
+    else if(m.id==='toki'){ctx.moveTo(-10.5,hy+2);ctx.lineTo(-12,hy-4);ctx.lineTo(-10,hy-10);ctx.quadraticCurveTo(0,hy-14,10,hy-10);ctx.lineTo(12,hy-4);ctx.lineTo(10.5,hy+2);ctx.lineTo(8,hy-2);ctx.lineTo(5+f,hy+1);ctx.lineTo(3+f,hy-3);ctx.lineTo(-1+f,hy);ctx.lineTo(-3+f,hy-3);ctx.lineTo(-6+f,hy+1);ctx.lineTo(-8,hy-2);ctx.closePath();}
+    else{ctx.moveTo(-10,hy-2);ctx.quadraticCurveTo(-10,hy-11.5,0,hy-11.5);ctx.quadraticCurveTo(10,hy-11.5,10,hy-2);ctx.lineTo(8.5,hy-6);ctx.lineTo(5,hy-7);ctx.lineTo(2,hy-6.2);ctx.lineTo(-1,hy-7.2);ctx.lineTo(-4,hy-6.2);ctx.lineTo(-7,hy-7);ctx.lineTo(-8.5,hy-6);ctx.closePath();}
+    ctx.fill();ol();
+    // まげ
+    if(m.id==='hayato'||m.id==='ichizo'){ctx.beginPath();ctx.ellipse(side*-2,hy-12.5,3.6,3,0,0,7);ctx.fill();ol();}
+    // 目
+    const ey=hy+2.5,ex=side>0?[-2.6+f,3.4+f]:side<0?[-3.4+f,2.6+f]:[-3.6,3.6];
+    if(m.id==='kichi'){ctx.fillStyle='#111';ex.forEach(x=>ctx.fillRect(x-3,ey-4.5,6,2.2));}
+    ex.forEach(x=>{ctx.fillStyle='#1a1410';ctx.beginPath();ctx.ellipse(x,ey,m.id==='kichi'?1.9:1.6,2.4,0,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x+.6,ey-.9,.7,0,7);ctx.fill();});
+    if(m.id==='okatsu'){ctx.strokeStyle='#1a1410';ctx.lineWidth=1;ex.forEach(x=>{ctx.beginPath();ctx.moveTo(x-2,ey-2);ctx.lineTo(x+2.2,ey-2.6);ctx.stroke();});}
+    if(m.id==='ichizo'){ctx.strokeStyle='#c9a24a';ctx.lineWidth=1.1;ex.forEach(x=>{ctx.beginPath();ctx.arc(x,ey,3,0,7);ctx.stroke();});if(ex.length===2){ctx.beginPath();ctx.moveTo(ex[0]+3,ey);ctx.lineTo(ex[1]-3,ey);ctx.stroke();}}
+    // ほお・口
+    ctx.fillStyle='#ff8a8a55';[-5.5+f,5.5+f].forEach(x=>{ctx.beginPath();ctx.ellipse(x,hy+6,1.8,1,0,0,7);ctx.fill();});
+    ctx.strokeStyle='#7a3a2a';ctx.lineWidth=1;ctx.beginPath();ctx.arc(f*.9,hy+6,m.id==='kichi'?2.4:1.6,.2,Math.PI-.2);ctx.stroke();
+    // 飾り
+    if(m.id==='hayato'){ctx.fillStyle=L.acc;ctx.beginPath();ctx.moveTo(-10.6,hy-5);ctx.lineTo(10.6,hy-5);ctx.lineTo(10.4,hy-2.2);ctx.lineTo(-10.4,hy-2.2);ctx.closePath();ctx.fill();
+      const tx=side<0?9:-9;ctx.strokeStyle=L.acc;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(tx,hy-4);ctx.quadraticCurveTo(tx+(side<0?6:-6),hy-2,tx+(side<0?9:-9),hy+3);ctx.stroke();}
+    if(m.id==='okatsu'){ctx.fillStyle=L.acc;ctx.beginPath();ctx.ellipse(-8,hy-10,4.2,2.6,-.6,0,7);ctx.ellipse(-1.5,hy-12,4.2,2.6,.4,0,7);ctx.fill();ctx.fillStyle='#a81e26';ctx.beginPath();ctx.arc(-4.8,hy-11,1.6,0,7);ctx.fill();
+      ctx.fillStyle='#f39ac0';ctx.beginPath();ctx.arc(7,hy-6,2.2,0,7);ctx.fill();ctx.fillStyle='#ffe36a';ctx.beginPath();ctx.arc(7,hy-6,.8,0,7);ctx.fill();}
+    if(m.id==='toki'){ctx.fillStyle=L.acc;ctx.beginPath();ctx.moveTo(-11,hy-8);ctx.quadraticCurveTo(0,hy-12,11,hy-8);ctx.lineTo(11,hy-4.5);ctx.quadraticCurveTo(0,hy-8,-11,hy-4.5);ctx.closePath();ctx.fill();ol();
+      const kx=side<0?10:-10;ctx.beginPath();ctx.moveTo(kx,hy-6);ctx.lineTo(kx+(side<0?6:-6),hy-9);ctx.lineTo(kx+(side<0?5:-5),hy-3);ctx.closePath();ctx.fill();}
+  }
+  ctx.restore();
+}
+function render(){
+  if(!S)return;
+  const M=curMap(),now=performance.now();let p=1;
+  if(anim){p=Math.min(1,(now-anim.t0)/anim.ms);}
+  const pos=i=>{const t=i===0?{x:S.x,y:S.y,dir:S.dir}:S.trail[i-1];if(!t)return null;const f=anim&&anim.from[i];
+    if(f&&p<1&&Math.abs(f.x-t.x)+Math.abs(f.y-t.y)<=1.01)return{x:f.x+(t.x-f.x)*p,y:f.y+(t.y-f.y)*p,dir:t.dir};return{x:t.x,y:t.y,dir:t.dir};};
+  const h=pos(0),cx=Math.round(clamp(h.x-(VW>>1),0,Math.max(0,M.W-VW))*TS)/TS,cy=Math.round(clamp(h.y-(VH>>1),0,Math.max(0,M.H-VH))*TS)/TS;
+  const ix=Math.floor(cx),iy=Math.floor(cy),ox=Math.round((cx-ix)*TS),oy=Math.round((cy-iy)*TS);
+  window._hp=[(h.x-cx)*TS+16,(h.y-cy)*TS+16];ctx.fillStyle='#000';ctx.fillRect(0,0,VW*TS,VH*TS);
+  for(let vy=0;vy<=VH;vy++)for(let vx=0;vx<=VW;vx++){const x=ix+vx,y=iy+vy;if(x<M.W&&y<M.H){let t=M.t[y][x];if(t===T.CHEST&&S.opened[S.dg.id+'-'+S.dg.f+'-'+x+'-'+y])t=T.OPEN;drawTile(t,vx*TS-ox,vy*TS-oy,x,y);}}
+  if(S.map==='field')PLACES.forEach(q=>{if((q.era||'past')===(S.era||'past')&&q.x>=ix-1&&q.x<=ix+VW+1&&q.y>=iy-1&&q.y<=iy+VH+1)drawPlace(q,(q.x-cx)*TS,(q.y-cy)*TS);});
+  const order=[...S.party.filter(m=>m.hp>0),...S.party.filter(m=>m.hp<=0)];if(S.era==='modern'&&S.f.mStart&&!S.f.mDone)order.push({id:'mirai',hp:1});
+  const ph=anim&&p<1?(p*.5+(S.steps%2)*.5):0;
+  for(let i=order.length-1;i>=0;i--){const q=pos(i);if(q)drawChar(Math.round((q.x-cx)*TS),Math.round((q.y-cy)*TS),order[i],q.dir,ph);}
+  if(S.map!=='field'){const hx=(h.x-cx)*TS+16,hy=(h.y-cy)*TS+16,g=ctx.createRadialGradient(hx,hy,40,hx,hy,200);g.addColorStop(0,'#0000');g.addColorStop(1,'#000c');ctx.fillStyle=g;ctx.fillRect(0,0,VW*TS,VH*TS);}
+  if(anim){if(p<1)requestAnimationFrame(render);else anim=null;}
+}
+function draw(){
+  if(!S)return;
+  BGM.auto(S.map==='field'?(['amami','koshiki','tane','yaku'].includes(regionAt(S.x,S.y))?'island':'field'):(S.dg&&S.dg.id==='final'?'volcano':S.dg&&DG[S.dg.id]&&DG[S.dg.id].side?'sidedg':'dungeon'));
+  render();
+  const p=S.map==='field'&&placeAt(S.x,S.y);
+  $('#loc').textContent=S.map==='field'?(p?p.n:(S.era==='modern'?'（令和）':'')+RNAME[regionAt(S.x,S.y)]):`${DG[S.dg.id].n}　${S.dg.f}F`;
+  hud();
+}
+function hud(){
+  $('#hud').innerHTML=S.party.map(m=>{const s=mst(m);return`<div class="win pc ${m.hp<=0?'dead':''}"><img class="pf" src="${face(m.id)}" alt="">${nm(m)}<br>H<b>${m.hp}</b> M<b>${m.mp}</b><br>Lv${m.lv}</div>`;}).join('');
+  $('#goal').textContent='▶ '+goal()+`　（${S.gold}文・珠${heldSeals()}/5）`;
+}
+function goal(){
+  const f=S.f;
+  if(S.era==='modern'){if(!f.mStart)return'天文館の古書店で、ミライのおじいちゃんに会おう';if(!f.mq1)return'天文館の北・城山の「時の裂け目」へ';if(!f.mq2)return'鹿児島港から桜島フェリーで桜島へ。湯之平の裂け目をめざせ';if(!f.mq3)return'鹿児島港から高速船で種子島へ。宇宙センターの近くの裂け目へ';return'天文館の古書店へもどろう';}
+  if(!f.lord)return'鹿児島城下の鶴丸城へ';
+  if(!f.iso)return'城下の北「磯・集成館」で手がかりを探そう';
+  if(!f.okatsu)return'南の温泉の町・指宿へ';
+  if(!S.seals.nansatsu)return'指宿の西、池田湖の地底洞へ';
+  if(!S.seals.kirishima)return'錦江湾の奥・加治木をこえ、霧島の高千穂峰へ';
+  if(!f.toki)return'鹿児島港から船で種子島へ';
+  if(!S.seals.tane)return'種子島の南・門倉岬の砦へ';
+  if(!S.seals.yaku)return'船で屋久島へ。島の西の苔むす森をめざせ';
+  if(!S.seals.amami)return'船で奄美大島へ。龍郷を訪ね、西の森へ';
+  if(!f.kekkai&&!f.won)return'大隅半島の垂水へ。その先の溶岩の道を渡って桜島へ';
+  if(!f.koyama&&!f.won)return'鹿屋の東・高山のお社で、隼人の言い伝えを聞こう';
+  if(!f.tate&&!f.won)return'鹿屋の北西・高隈山の隼人塚で「隼人の盾」をさがせ';
+  if(!f.kekkaiOpen&&!f.won)return'垂水の先・溶岩の道へ。隼人の盾で灼熱の結界をやぶれ';
+  if(!f.won)return'桜島へ！ 溶岩の道を渡り、火口をめざせ';
+  return'クリア！ 旅の手帳をうめよう';
+}
+
+/* ================= 移動 ================= */
+const DIRS={u:[0,-1],d:[0,1],l:[-1,0],r:[1,0]};
+let holdT=null,held=null;
+function padHi(d){document.querySelectorAll('.dpad i').forEach(i=>i.classList.toggle('on',i.dataset.d===d));}
+let padLock=false;
+function stopHold(){clearInterval(holdT);holdT=null;held=null;padLock=true;padHi(null);}
+function setHeld(d){if(padLock||d===held)return;held=d;padHi(d);clearInterval(holdT);holdT=null;if(!d)return;move(d);holdT=setTimeout(function rep(){if(held){move(held);holdT=setTimeout(rep,165);}},240);}
+function walkable(t){return S.map==='field'?[1,2,4,5].includes(t):t!==T.WALL;}
+async function move(d){
+  if(busy)return;
+  S.dir=d;const M=curMap(),[dx,dy]=DIRS[d],nx=S.x+dx,ny=S.y+dy;
+  if(nx<0||ny<0||nx>=M.W||ny>=M.H||!walkable(M.t[ny][nx])){SFX.bump();draw();return;}
+  if(S.map==='field'&&(S.era||'past')==='past'&&S.seals.amami&&!S.f.kekkaiOpen&&!S.f.won&&regionAt(nx,ny)==='sakura'&&regionAt(S.x,S.y)!=='sakura'){stopHold();busy=true;await kekkaiEvent();busy=false;draw();return;}
+  const from=[{x:S.x,y:S.y},...S.trail.map(t=>({x:t.x,y:t.y}))];
+  S.trail.unshift({x:S.x,y:S.y,dir:S.dir});S.trail.length=Math.min(S.trail.length,5);
+  anim={t0:performance.now(),ms:150,from};
+  const px=S.x,py=S.y;S.x=nx;S.y=ny;S.steps++;SFX.step(S.map!=='field');draw();
+  if(S.map==='field'){
+    const p=placeAt(nx,ny);
+    if(p){stopHold();busy=true;await visit(p,px,py);busy=false;draw();return;}
+    if(S.steps>=6&&rnd()<.075){await encounter(S.era==='modern'?'modern':regionAt(nx,ny));}
+  }else{
+    const t=M.t[ny][nx];
+    if(t!==T.FLOOR){stopHold();busy=true;await dgTile(t,nx,ny,px,py);busy=false;draw();return;}
+    if(S.steps>=5&&rnd()<.1){await encounter(DG[S.dg.id].reg,DG[S.dg.id].tier);}
+  }
+}
+async function encounter(reg,tier){
+  stopHold();S.steps=0;busy=true;
+  const t=tier||TIER[reg],n=1+Math.floor(rnd()*(t<1.5?2:3));
+  const foes=Array.from({length:n},()=>mkFoe(reg,t));
+  const r=await battle(foes);
+  if(r==='lose')await defeat();
+  busy=false;draw();
+}
+function warpField(x,y){S.map='field';S.dg=null;S.x=x;S.y=y;S.trail=[];S.steps=0;}
+async function dgTile(t,x,y,px,py){
+  const d=DG[S.dg.id];
+  if(t===T.UP){SFX.stairs();if(S.dg.f===1){const p=P(S.dg.id);warpField(p.x,p.y);await say(`${d.n}の外に出た。`);}else{S.dg.f--;const F=dgFloor(S.dg.id,S.dg.f);const e=findTile(F,T.DOWN);S.x=e[0];S.y=e[1];S.trail=[];}return;}
+  if(t===T.DOWN){SFX.stairs();S.dg.f++;S.x=1;S.y=1;S.trail=[];toast(`${S.dg.f}Fにおりた`);return;}
+  if(t===T.CHEST){const k=S.dg.id+'-'+S.dg.f+'-'+x+'-'+y;if(S.opened[k])return;S.opened[k]=1;SFX.chest();const c=dgFloor(S.dg.id,S.dg.f).chests.find(c=>c.x===x&&c.y===y).c;
+    if(c.k==='gold'){S.gold+=c.v;toast(`💰 ${c.v}文を 手に入れた`);await say(`たからばこを あけた！<br>${c.v}文を 手に入れた！`);}
+    else if(c.k==='item'){S.items[c.v]=(S.items[c.v]||0)+1;toast(`🎁 ${ITEMS[c.v].n}を 手に入れた`);await say(`たからばこを あけた！<br>${ITEMS[c.v].n}を 手に入れた！`);}
+    else{S.bag=S.bag||{};S.bag[c.v]=(S.bag[c.v]||0)+1;toast(`🗡 ${EQ[c.v].n}を 手に入れた`);await say([`たからばこを あけた！<br><b>${EQ[c.v].n}</b>を 手に入れた！`,`<small>${EQ[c.v].d}</small><br>（コマンド→そうび で装備できる）`]);}
+    return;}
+  if(t===T.BOSS)return bossEvent(S.dg.id,px,py);
+}
+function findTile(F,tt){for(let y=0;y<F.H;y++)for(let x=0;x<F.W;x++)if(F.t[y][x]===tt)return[x,y];return[1,1];}
+// 十字キー：円のどこを押しても、中心からの向きで歩く。指をすべらせると向きが変わる
+function dirAt(dx,dy,dead){if(Math.hypot(dx,dy)<dead)return null;return Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'d':'u');}
+function bindPad(el,calc){let id=null;
+  el.addEventListener('pointerdown',e=>{if(busy||ov.classList.contains('on'))return;e.preventDefault();id=e.pointerId;try{el.setPointerCapture(id);}catch(_){}padLock=false;setHeld(calc(e));});
+  el.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;e.preventDefault();setHeld(calc(e));});
+  const end=e=>{if(e.pointerId!==id)return;id=null;stopHold();};
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,end));}
+const pad=$('#pad');
+bindPad(pad,e=>{const r=pad.getBoundingClientRect();return dirAt(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2,r.width*.1);});
+// 画面のマップを押しても、主人公から見た向きに歩ける
+bindPad(cv,e=>{const r=cv.getBoundingClientRect(),k=r.width/(VW*TS),hp=window._hp||[VW*TS/2,VH*TS/2];return dirAt(e.clientX-r.left-hp[0]*k,e.clientY-r.top-hp[1]*k,TS*.6*k);});
+cv.style.touchAction='none';
+const KM={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r',w:'u',s:'d',a:'l',d:'r'};
+window.addEventListener('keydown',e=>{
+  if(KM[e.key]&&!busy&&!ov.classList.contains('on')){e.preventDefault();move(KM[e.key]);}
+  else if((e.key==='Enter'||e.key===' ')&&ov.onclick){e.preventDefault();ov.onclick();}
+});
+
+/* ================= 戦闘 ================= */
+function mkFoe(reg,t){t+=rnd()<.3?.4:0;const b=rnd()<.035?GOLD:pick(MON[reg]);const hp=Math.round((10+t*11)*b.m[0]);
+  return{...b,hp,atk:Math.round((5+t*6)*b.m[1]),def:Math.round((2+t*3)*b.m[2]),agi:Math.round((4+t*2)*(b.metal?3:1)),exp:Math.round((4+t*t*4)*(b.xm||1)),gold:Math.round((4+t*4)*(b.gm||1))};}
+const mt=(t,d,mag)=>t.metal?(mag?0:(rnd()<.3?2:1)):d;
+const dmgF=(a,d)=>Math.max(1,Math.round((a-d*.5)*(.85+rnd()*.3)));
+function bmsg(t,ms=950){return new Promise(res=>{const el=$('#bmsg');el.innerHTML=t;let done=false;const f=()=>{if(done)return;done=true;el.onclick=null;res();};el.onclick=f;setTimeout(f,ms);});}
+function btap(t){return new Promise(res=>{$('#bmsg').innerHTML=t+'<div class="nxt">▼</div>';const el=$('#bmsg');el.onclick=()=>{el.onclick=null;res();};});}
+function bcmd(opts){return new Promise(res=>{const el=$('#bcmd');el.innerHTML=opts.map((o,i)=>`<button data-i="${i}" class="${o.c||''}" ${o.dis?'disabled':''}>${o.t}</button>`).join('');
+  el.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();SFX.sel();el.innerHTML='';res(+b.dataset.i);});});}
+async function battle(foes,opt={}){BGM.lock(opt.boss==='final'?'final':opt.boss?'boss':'battle');try{return await battleInner(foes,opt);}finally{BGM.unlock();}}
+async function battleInner(foes,opt={}){
+  SFX.encounter();show('<div class="trans"></div>');await sleep(780);
+  const F=foes.map(f=>({...f,mhp:f.hp}));
+  const cnt={},ix={};F.forEach(f=>cnt[f.n]=(cnt[f.n]||0)+1);F.forEach(f=>{f.dn=cnt[f.n]>1?f.n+'ABC'[ix[f.n]=(ix[f.n]??-1)+1]:f.n;});
+  let buff=1,turn=0,halfDone=false,act=null;
+  show(`<div class="bt"><div id="fxl"></div><div class="pst" id="pst"></div><div class="foes" id="foes"></div><div class="win bmsg" id="bmsg"></div><div class="win bcmd" id="bcmd"></div></div>`);
+  ov.onclick=null;
+  const R=()=>{
+    $('#pst').innerHTML=S.party.map((m,pi)=>{const s=mst(m);return`<div id="pc${pi}" class="win pc ${m.hp<=0?'dead':m.hp<s.mhp/4?'hurt':''} ${act===m?'act':''}"><img class="pf" src="${face(m.id)}" alt="">${nm(m)}<br>H ${m.hp}<br>M ${m.mp}</div>`;}).join('');
+    $('#foes').innerHTML=F.map((f,i)=>`<div class="foe ${opt.boss?'boss':''} ${f.hp<=0?'dead':''}" id="f${i}">${f.mi?`<img class="mimg" style="height:${opt.boss?290:F.length>1?(F.length>2?120:150):200}px${f.tint?';filter:'+f.tint:''}" src="img/m_${f.mi}.webp" alt="${f.n}">`:f.img?`<img class="bimg ${f.corrupt?'corrupt':''}" src="${f.img}" alt="${f.n}">`:`<div class="e">${f.e}</div>`}<div class="n">${f.dn}</div></div>`).join('');hud();};
+  const aliveF=()=>F.filter(f=>f.hp>0);
+  const fx=f=>{const e=$('#f'+F.indexOf(f));if(e){e.classList.remove('hit');void e.offsetWidth;e.classList.add('hit');}};
+  const btEl=()=>ov.querySelector('.bt');
+  const at=el=>{if(!el||!btEl())return{x:0,y:0,w:0,h:0};const a=el.getBoundingClientRect(),b=btEl().getBoundingClientRect();return{x:a.left-b.left+a.width/2,y:a.top-b.top+a.height/2,w:a.width,h:a.height};};
+  const spawn=(cls,x,y,html,ms,style)=>{const l=$('#fxl');if(!l)return;const e=document.createElement('div');e.className='fx '+cls;e.style.left=x+'px';e.style.top=y+'px';if(style)e.style.cssText+=style;if(html)e.textContent=html;l.appendChild(e);setTimeout(()=>e.remove(),ms||800);};
+  const fe=f=>{const r=$('#f'+F.indexOf(f));return r&&(r.querySelector('img,.e')||r);};
+  const pe=m=>$('#pc'+S.party.indexOf(m));
+  const FX={
+   slash:f=>{const p=at(fe(f));spawn('slash',p.x,p.y,'',400);fx(f);},
+   cross:f=>{const p=at(fe(f));spawn('slash',p.x,p.y,'',400);setTimeout(()=>spawn('slash b',p.x,p.y,'',400),110);fx(f);},
+   fire:f=>{const p=at(fe(f));spawn('burst fire',p.x,p.y,'',650);fx(f);},
+   shot:f=>{const p=at(fe(f));spawn('shot',p.x,p.y,'',380);spawn('burst gold',p.x,p.y,'',450);fx(f);},
+   num:(el,v,c)=>{const p=at(el);spawn('num',p.x,p.y-p.h*.25,String(v),950,c?'color:'+c:'');},
+   flash:c=>spawn('flashall',0,0,'',380,'left:0;top:0;background:'+c),
+   quake:()=>{const b=btEl();if(!b)return;b.classList.remove('quake');void b.offsetWidth;b.classList.add('quake');},
+   heal:(m,v)=>{const e=pe(m);if(e){const p=at(e);spawn('sparkle',p.x,p.y,'',850);FX.num(e,v,'#7dffa8');}},
+   glow:m=>{const e=pe(m);if(e){e.classList.remove('glow');void e.offsetWidth;e.classList.add('glow');}},
+  };
+  const hurtFx=(m,d)=>{const e=pe(m);if(e){e.classList.remove('hit');void e.offsetWidth;e.classList.add('hit');FX.num(e,d,'#ff6b6b');}};
+  const killFx=fs=>{if(fs.length)SFX.kill();};
+  R();
+  const names=[...new Set(F.map(f=>f.n))];
+  await bmsg(names.map(n=>`${n}が あらわれた！`).join('<br>'),1100);
+  F.forEach(f=>addDex(f.dex));
+  async function pickFoe(){const a=aliveF();if(a.length===1)return a[0];const i=await bcmd([...a.map(f=>({t:f.dn})),{t:'もどる'}]);return i<a.length?a[i]:null;}
+  async function pickAlly(dead){const a=S.party.filter(m=>dead?m.hp<=0:m.hp>0);if(!a.length)return null;const i=await bcmd([...a.map(m=>({t:`${nm(m)}　H${m.hp}`})),{t:'もどる'}]);return i<a.length?a[i]:null;}
+  async function chooseAct(m){
+    while(true){
+      act=m;R();$('#bmsg').innerHTML=`${nm(m)}は どうする？`;
+      const sps=spellsOf(m);
+      const c=await bcmd([{t:'たたかう'},{t:'じゅもん',dis:!sps.length},{t:'どうぐ'},{t:'ぼうぎょ'}]);
+      if(c===0){const t=await pickFoe();if(t)return{k:'atk',m,t};}
+      else if(c===1){const i=await bcmd([...sps.map(k=>({t:`${SP[k].n} ${SP[k].mp}`,c:'w',dis:m.mp<SP[k].mp})),{t:'もどる',c:'w'}]);if(i>=sps.length)continue;
+        const sp=SP[sps[i]];let t=null;
+        if(sp.t==='one'||sp.t==='mone'||sp.t==='pierce'){t=await pickFoe();if(!t)continue;}
+        else if(sp.t==='heal1'){t=await pickAlly(false);if(!t)continue;}
+        else if(sp.t==='revive'){t=await pickAlly(true);if(!t){if(!S.party.some(x=>x.hp<=0)){await bmsg('たおれた仲間はいない。',700);}continue;}}
+        return{k:'sp',m,s:sps[i],t};}
+      else if(c===2){const ks=Object.keys(S.items).filter(k=>S.items[k]>0&&ITEMS[k].t!=='escape'&&ITEMS[k].t!=='key');if(!ks.length){await bmsg('使える どうぐが ない。',700);continue;}
+        const i=await bcmd([...ks.map(k=>({t:`${ITEMS[k].n}×${S.items[k]}`,c:'w'})),{t:'もどる',c:'w'}]);if(i>=ks.length)continue;
+        const it=ITEMS[ks[i]];let t=null;if(it.t==='one'){t=await pickAlly(false);if(!t)continue;}if(it.t==='revive'){t=await pickAlly(true);if(!t)continue;}
+        return{k:'item',m,it:ks[i],t};}
+      else return{k:'guard',m};
+    }
+  }
+  function aiAct(m){const s=mst(m);const low=alive().some(x=>x.hp<mst(x).mhp*.45);if(low&&m.mp>=SP.keiten.mp)return{k:'sp',m,s:'keiten'};return{k:'atk',m,t:aliveF()[0]};}
+  async function doAct(a){
+    const m=a.m;if(m.hp<=0)return;const s=mst(m);
+    if(a.k==='guard')return;
+    if(a.k==='atk'){let t=a.t&&a.t.hp>0?a.t:aliveF()[0];if(!t)return;const d=mt(t,dmgF(s.atk*buff,t.def));t.hp-=d;R();SFX.hit();FX.slash(t);FX.num(fe(t),d);
+      await bmsg(`${nm(m)}の こうげき！<br>${t.dn}に ${d}のダメージ！`);if(t.hp<=0){R();SFX.kill();await bmsg(`${t.dn}を たおした！`,700);}return;}
+    if(a.k==='item'){const it=ITEMS[a.it];if(!S.items[a.it])return;S.items[a.it]--;
+      if(it.t==='revive'){if(a.t.hp>0){await bmsg(`${nm(m)}は ${it.n}を つかった！<br>しかし こうかが なかった。`);return;}a.t.hp=Math.round(mst(a.t).mhp/2);R();SFX.heal();FX.heal(a.t,'復活');await bmsg(`${nm(m)}は ${it.n}を つかった！<br>${nm(a.t)}が 生きかえった！`);return;}
+      if(it.t==='all'){alive().forEach(x=>{x.hp=mst(x).mhp;});R();SFX.heal();alive().forEach(x=>FX.heal(x,'全快'));await bmsg(`${nm(m)}は ${it.n}を くばった！<br>みんなの HPが 全回復した！`);return;}
+      const t=a.t.hp>0?a.t:m;if(it.hp)t.hp=Math.min(mst(t).mhp,t.hp+it.hp);if(it.mp)t.mp=Math.min(mst(t).mmp,t.mp+it.mp);R();SFX.heal();FX.heal(t,it.hp?'+'+Math.min(it.hp,999):'MP');await bmsg(`${nm(m)}は ${it.n}を つかった！<br>${nm(t)}は 元気を とりもどした。`);return;}
+    const sp=SP[a.s];
+    if(m.mp<sp.mp){await bmsg(`${nm(m)}は ${sp.n}を となえた！<br>しかし MPが たりない！`);return;}
+    m.mp-=sp.mp;R();
+    if(sp.t==='one'||sp.t==='pierce'||sp.t==='mone'){let t=a.t&&a.t.hp>0?a.t:aliveF()[0];if(!t)return;
+      const d=mt(t,sp.t==='pierce'?Math.round(s.atk*sp.pow*(.9+rnd()*.2)):sp.t==='mone'?Math.round((sp.mag+m.lv*2.5)*(.9+rnd()*.2)):dmgF(s.atk*buff*sp.pow,t.def),sp.t==='mone');
+      t.hp-=d;R();if(sp.t==='pierce'){SFX.shot();FX.shot(t);}else if(sp.t==='mone'){SFX.fire();FX.fire(t);FX.flash('#ff7a2a66');}else{SFX.hit();FX.cross(t);FX.flash('#ffffff55');}FX.num(fe(t),d,'#ffe36a');await bmsg(`${nm(m)}の ${sp.n}！<br>${t.dn}に ${d}のダメージ！`);if(t.hp<=0){R();SFX.kill();await bmsg(`${t.dn}を たおした！`,700);}return;}
+    if(sp.t==='all'||sp.t==='mall'){const lines=[];for(const t of aliveF()){const d=mt(t,sp.t==='mall'?Math.round((sp.mag+m.lv*2.5)*(.9+rnd()*.2)):dmgF(s.atk*buff*sp.pow,t.def),sp.t==='mall');t.hp-=d;lines.push([t,d]);}R();if(sp.t==='mall'){SFX.fire();FX.flash('#ff7a2a77');}else{SFX.multi();FX.flash('#ffffff66');}FX.quake();lines.forEach(([t,d],i)=>setTimeout(()=>{if(sp.t==='mall')FX.fire(t);else if(m.id==='toki')FX.shot(t);else FX.cross(t);FX.num(fe(t),d,'#ffe36a');},i*120));
+      await bmsg(`${nm(m)}の ${sp.n}！<br>${lines.map(([t,d])=>`${t.dn}に ${d}`).join('、')}のダメージ！`,1300);const dd=F.filter(f=>f.hp<=0&&!f._d);dd.forEach(f=>f._d=1);if(dd.length){SFX.kill();}if(dd.length)await bmsg(dd.map(f=>f.dn).join('、')+'を たおした！',700);return;}
+    if(sp.t==='buff'){buff=Math.min(1.6,buff+.3);SFX.buff();alive().forEach(x=>FX.glow(x));FX.flash('#ffd86b44');await bmsg(`${nm(m)}の ${sp.n}！<br>みんなの こうげき力が あがった！`);return;}
+    if(sp.t==='heal1'){const t=a.t.hp>0?a.t:m;const hv=sp.amt+m.lv*2;t.hp=Math.min(mst(t).mhp,t.hp+hv);R();SFX.heal();FX.heal(t,'+'+hv);await bmsg(`${nm(m)}の ${sp.n}！<br>${nm(t)}の キズが かいふくした！`);return;}
+    if(sp.t==='healall'){alive().forEach(t=>{t.hp=Math.min(mst(t).mhp,t.hp+sp.amt+m.lv*2);});R();SFX.heal();alive().forEach(t=>FX.heal(t,'+'+(sp.amt+m.lv*2)));FX.flash('#7dffa833');await bmsg(`${nm(m)}の ${sp.n}！<br>みんなの キズが かいふくした！`);return;}
+    if(sp.t==='revive'){if(a.t.hp>0){await bmsg(`${nm(m)}の ${sp.n}！<br>しかし こうかが なかった。`);return;}a.t.hp=Math.round(mst(a.t).mhp*.6);R();SFX.heal();FX.heal(a.t,'復活');FX.flash('#ffffff55');await bmsg(`${nm(m)}の ${sp.n}！<br>${nm(a.t)}が 生きかえった！`);}
+  }
+  async function foeAct(f){
+    if(f.hp<=0)return;
+    if(f.metal&&rnd()<.38){f.hp=0;f.fled=1;R();await bmsg(`${f.dn}は にげだした！`,900);return;}
+    const n=f.two?2:1;
+    for(let k=0;k<n;k++){
+      const al=alive();if(!al.length)return;
+      const big=(opt.boss&&turn%3===0&&k===0)||(f.sp===1&&rnd()<.3);
+      if(big){const lines=[];for(const t of al){let d=dmgF(f.atk*.7,mst(t).def*.6);if(t.guard)d=Math.ceil(d/2);t.hp=Math.max(0,t.hp-d);lines.push(`${nm(t)}に ${d}`);t._d=d;}R();SFX.big();FX.flash('#ff3b1f66');FX.quake();al.forEach(t=>hurtFx(t,t._d));
+        await bmsg(`${f.dn}の ${typeof f.sp==='string'?f.sp:'火の息'}！<br>${lines.join('、')}のダメージ！`,1300);}
+      else{const t=pick(al);let d=dmgF(f.atk,mst(t).def);if(t.guard)d=Math.ceil(d/2);t.hp=Math.max(0,t.hp-d);R();SFX.hurt();FX.quake();hurtFx(t,d);await bmsg(`${f.dn}の こうげき！<br>${nm(t)}は ${d}のダメージを うけた！`);}
+      const dead=al.filter(t=>t.hp<=0);if(dead.length)await bmsg(dead.map(nm).join('、')+'は たおれた！',800);
+    }
+  }
+  while(true){
+    turn++;S.party.forEach(m=>m.guard=false);act=null;R();
+    $('#bmsg').innerHTML='';
+    const c0=await bcmd([{t:'たたかう'},{t:opt.boss?'にげられない':'にげる',dis:!!opt.boss}]);
+    const acts=[];
+    if(c0===1){
+      if(rnd()<.6){await bmsg(`${nm(S.party[0])}たちは にげだした！`);hide();return'run';}
+      await bmsg('しかし まわりこまれてしまった！');
+    }else{
+      for(const m of S.party){if(m.hp<=0)continue;const a=CH[m.id].ai?aiAct(m):await chooseAct(m);if(a.k==='guard')m.guard=true;acts.push(a);}
+    }
+    act=null;R();
+    const order=[...acts.map(a=>({a,sp:mst(a.m).agi*(.7+rnd()*.6)})),...aliveF().map(f=>({f,sp:f.agi*(.7+rnd()*.6)}))].sort((x,y)=>y.sp-x.sp);
+    for(const o of order){
+      if(o.a)await doAct(o.a);else await foeAct(o.f);
+      if(opt.onHalf&&!halfDone&&F[0].hp>0&&F[0].hp<F[0].mhp/2){halfDone=true;await opt.onHalf({tap:btap,R,setBuff:v=>buff=v});}
+      if(!aliveF().length||!alive().length)break;
+    }
+    if(!alive().length){SFX.lose();await bmsg('ぜんめつしてしまった……',1400);hide();return'lose';}
+    if(!aliveF().length){
+      const exp=F.reduce((a,f)=>a+(f.fled?0:f.exp),0),gold=F.reduce((a,f)=>a+(f.fled?0:f.gold),0);
+      if(exp||gold){SFX.win();await btap(`まものたちを やっつけた！<br>それぞれ ${exp}ポイントの経験値を かくとく！<br>${gold}文を 手に入れた！`);}
+      S.gold+=gold;
+      for(const m of alive()){if(CH[m.id].ai)continue;m.exp+=exp;
+        while(m.exp>=need(m.lv)){m.exp-=need(m.lv);const o=mst(m),before=spellsOf(m);m.lv++;const n=mst(m);m.hp+=n.mhp-o.mhp;m.mp+=n.mmp-o.mmp;R();
+          const nw=spellsOf(m).filter(k=>!before.includes(k));
+          SFX.lvup();await btap(`${nm(m)}は レベル${m.lv}に あがった！`+nw.map(k=>`<br>${nm(m)}は 「${SP[k].n}」を おぼえた！<br><small>${SP[k].d}</small>`).join(''));}}
+      hide();return'win';
+    }
+  }
+}
+async function defeat(){
+  const p=P(S.inn);S.gold=Math.floor(S.gold/2);S.party.forEach(m=>{const s=mst(m);m.hp=s.mhp;m.mp=s.mmp;});warpField(p.x,p.y);
+  await say([`……………`,`${p.n}の お社で 目をさました。<br>（所持金が半分になった）`],null,{dark:1});
+}
+
+/* ================= 町 ================= */
+const person=(n,lines,dex)=>({n,talk:async()=>{await say(lines,n);addDex(dex);}});
+const SHOPS={
+ kagoshima:{it:['karukan','cha','tomoshibi'],eq:['satsumaKatana','kirikoOgi','gasuri']},
+ ibusuki:{it:['karukan','tonkatsu','cha','tomoshibi'],eq:['imaizumiNaginata','gasuri','kurourushi']},
+ kanoya:{it:['karukan','tonkatsu','cha','omamori','tomoshibi'],eq:['kurourushi','imaizumiNaginata']},
+ kirishima:{it:['tonkatsu','cha','omamori','tomoshibi'],eq:['jigenTachi','hansharoTsue','gohei']},
+ nishinoomote:{it:['tonkatsu','cha','omamori','tomoshibi'],eq:['kairyou','kurourushi']},
+ miyanoura:{it:['tonkatsu','cha','omamori','shirokuma','tomoshibi'],eq:['yakusugi','suzuTsue','yaitaJu']},
+ naze:{it:['tonkatsu','cha','omamori','shirokuma','tomoshibi'],eq:['tsumugi','gajumaru']},
+ sakuramura:{it:['tonkatsu','mikan','omamori','shirokuma','tomoshibi'],eq:['sakuraKen','yogan']},
+ tarumizu:{it:['tonkatsu','mikan','omamori','shirokuma','tomoshibi'],eq:['sakuraKen','yogan']},
+};
+const INNS=['tarumizu','kagoshima','izumi','ibusuki','kajiki','kirishima','kanoya','sakuramura','nishinoomote','miyanoura','naze'];
+const FERRY=['port','nishinoomote','miyanoura','naze'];
+const TOWNS={
+ kagoshima:{d:'鶴丸城の城下町。目の前に桜島がそびえる。',people:()=>[
+  person('郷中の子ども',['ハヤト兄ちゃん！ キチノスケ先生がいつも言うちょる。','「負けるな、嘘をつくな、弱い者をいじめるな」！ これが郷中の教えじゃ！'],'gochu'),
+  person('町娘',['あいがとさげもした！…あ、鹿児島弁で「ありがとうございました」って意味よ。','「てげてげ」は「ほどほどに」。「だいやめ」は一日の疲れをいやす晩酌のことじゃっど。'],'hogen'),
+  person('天文館の店主',['天文館名物「白くま」はいかが？','練乳かき氷にフルーツや豆をのせたもん。上から見るとシロクマの顔に見えるとか！'],'shirokuma'),
+  person('ザビエル公園の案内人',['1549年、宣教師フランシスコ・ザビエルがこの鹿児島に上陸した。','日本に初めてキリスト教が伝わったのは、ここからなんじゃ。'],'xavier'),
+  person('城の門番',['鶴丸城には天守がなか。屋形づくりの城じゃ。','「人をもって城となす」…城より人を大事にせよ、ちゅう薩摩の考えじゃと聞いちょる。'],'tsurumaru'),
+  {n:'手帳好きの学者',talk:scholar},
+ ]},
+ iso:{d:'島津家の別邸・仙巌園と、近代工場「集成館」の跡。',people:()=>[
+  person('仙巌園の庭師',['この仙巌園は、桜島を築山に、錦江湾を池に見立てた庭じゃ。','錦江湾は鹿児島湾の別名。湾の真ん中に桜島がうかんでおる。'],'sengan'),
+  person('切子職人',['薩摩切子は、斉彬公のころに生まれたガラス細工じゃ。','色ガラスを削ると、色の境目がふわっとぼける。これを「ぼかし」というんじゃ。'],'kiriko'),
+ ]},
+ port:{d:'錦江湾に面した港。島々への船が出る。',people:()=>[
+  {n:'船頭のゲンジ',talk:ferry},
+  person('桜島フェリーの係員',['桜島フェリーは鹿児島港と桜島を約15分で結んで、24時間走っちょる。','じゃっどん今は、灰の大王のせいで止まっちょっとよ…。歩いて渡るなら、大隅をぐるっと回るしかなか。'],'ferry'),
+  person('港の古老',['1863年、この湾でイギリス艦隊と薩摩が撃ち合った。薩英戦争じゃ。','戦のあと、薩摩はイギリスに学び、若者を海の向こうへ留学させたんじゃよ。'],'satsuei'),
+ ]},
+ izumi:{d:'北薩の町。冬になるとツルの声がひびく。',people:()=>[
+  person('ツルの見守り人',['毎年冬になると、1万羽をこえるツルがここ出水平野に渡ってくる。','ナベヅルやマナヅルが見られ、その渡来地は国の特別天然記念物なんじゃ。'],'tsuru'),
+  person('武家屋敷の老人',['薩摩藩は、領内のあちこちに「麓（ふもと）」とよばれる武士の集落を置いた。','出水の麓もそのひとつ。郷士たちは田畑を耕しながら、国境を守っておったんじゃ。']),
+ ]},
+ chiran:{d:'石垣と生垣の美しい武家屋敷の町。一面の茶畑が広がる。',people:()=>[
+  person('茶農家',['知覧は鹿児島を代表するお茶どころ。','鹿児島県は全国でもトップクラスのお茶の産地なんよ。水はけのよか土が、お茶に向いちょるとよ。'],'chiranCha'),
+  person('武家屋敷の案内人',['石垣と生垣が続くこの町並みは「薩摩の小京都」とよばれちょる。'],'buke'),
+  person('平和会館の語り部',['知覧特攻平和会館には、戦争で飛び立った若者たちの手紙や写真がのこっている。','二度と戦争をくり返さないために、ここで平和の大切さを学んでほしい。'],'heiwa'),
+ ]},
+ makurazaki:{d:'かつお漁の港町。いぶした香りがただよう。',people:()=>[
+  person('かつお節職人',['枕崎はかつお節の一大産地。','ゆでて、いぶして、カビをつけて…本枯節は完成まで半年ほどかかるんじゃ。'],'katsuo'),
+ ]},
+ ibusuki:{d:'温泉の町。海辺から湯気が立ちのぼる。',people:()=>[
+  person('砂むし会館の係員',['指宿の砂むし温泉は、海辺にわく温泉で温まった砂に体をうずめる、めずらしい温泉じゃ。','10分も入れば汗びっしょりよ！'],'sunamushi'),
+  person('今和泉の神主',['オカツは、篤姫さまの幼い名「於一（おかつ）」をいただいて名づけた子じゃ。','…あの子を、よろしゅう頼みます。']),
+ ]},
+ kajiki:{d:'錦江湾の奥の町。島津義弘ゆかりの地。',people:()=>[
+  person('精矛神社の宮司',['ここ加治木は、島津義弘公が晩年を過ごされた土地。','精矛（くわしほこ）神社は、義弘公をおまつりしておる。'],'seihoko'),
+  person('畑の娘',['このあたりの白か土は「シラス」。昔の火山の噴火で積もったもんじゃ。','水はけがよかで、さつまいもやお茶を作るのに向いちょるとよ。'],'shirasu'),
+ ]},
+ fukuyama:{d:'錦江湾を見下ろす台地に、黒い壺がずらりとならぶ。',people:()=>[
+  person('黒酢の蔵人',['福山では約200年前から、外にならべた壺の中で米を発酵させて黒酢を作っちょる。','お日さまと、この土地の気候が味を決めるんじゃ。'],'kurozu'),
+ ]},
+ kirishima:{d:'霧島連山のふもとの神社。温泉もわく。',people:()=>[
+  person('神主',['霧島は1934年、日本で最初の国立公園の一つに選ばれた。','高千穂峰の山頂には「天の逆鉾」が立ち、神さまが天から降りたという天孫降臨の神話が伝わっておる。'],'kirishimaNP'),
+  person('温泉宿の女将',['1866年、坂本龍馬と妻のお龍がこの霧島を旅したんよ。','「日本初の新婚旅行」といわれちょっど。'],'honeymoon'),
+  person('旅の学者',['霧島の上野原では、約9500年前の縄文のむらの跡が見つかっておる。','そんな昔から、人はこの火山の国で暮らしてきたんじゃな。'],'uenohara'),
+ ]},
+ kanoya:{d:'大隅半島の中心の町。畑と牧場が広がる。',people:()=>[
+  person('黒豚農家',['かごしま黒豚は、さつまいもを混ぜたエサで育てると、うまみが増すといわれちょる。'],'kurobuta'),
+  person('芋農家',['さつまいもは江戸時代、山川の前田利右衛門が琉球から持ち帰って広めたと伝わる。','薩摩から全国へ広まったから「さつまいも」。芋焼酎の原料もこれじゃ。'],'imo'),
+  person('宇宙好きの少年',['大隅半島の内之浦には、JAXAのロケット発射場があるんだ！','小惑星探査機「はやぶさ」もそこから打ち上げられたんだよ。'],'uchinoura'),
+ ]},
+ tarumizu:{d:'錦江湾にのぞむ大隅の港町。目の前に桜島がせまる。',people:()=>[
+  person('垂水の古老',S.f.kekkaiOpen?['隼人の声……生きちょるうちに聞けるとは思わんかった。','火口へ行くなら、ここでしっかり休んでいきなされ。']:S.f.kekkai?['盾は、鹿屋の東・高山のお社の神主どんが、くわしい話を知っちょる。']:['このごろ、桜島の方から熱い風が吹いてくる。いやな予感がするのう。'],'osumikoku'),
+  person('漁師',['錦江湾は波がおだやかで、魚を育てるのにむいちょる。','垂水ではカンパチを育てちょる。鹿児島のカンパチは、日本一の量なんじゃ。'],'kanpachi'),
+  person('畑の娘',['大隅の台地は、シラスっていう白い土。水がすぐしみこんで、田んぼにはむかんとよ。','じゃっで、さつまいもやお茶を作って、黒豚や牛を育てて、みんな工夫して生きてきたと。'],'shirasu'),
+ ]},
+ koyama:{d:'肝付氏ゆかりの古いお社。境内に、流鏑馬の馬場がまっすぐのびている。',people:()=>[
+  person('神主',S.f.tate?['隼人の盾が、ふるさとの声を思い出したようじゃ。','垂水の溶岩の道へ行きなされ。']:S.f.koyama?['高隈山は鹿屋の北西じゃ。隼人塚は、山の奥にある。']:['流鏑馬は、走る馬の上から的を射る神事じゃ。ここでは毎年秋に奉納しちょる。'],'yabusame'),
+  person('馬番の少年',['流鏑馬の馬はね、何か月も前から走る練習をするんだ。','おいもいつか、射手になって的を射ぬきたか！'],'yabusame'),
+  person('物知りの老人',['このあたりは、昔は肝付氏という一族が治めちょった。','島津と長く争うたが、のちに島津に従ったと聞いちょる。'],'kimotsuki'),
+ ]},
+ sakuramura:{d:'灰が降りつもる桜島の村。大根と小みかんの畑がある。',people:()=>[
+  person('大根農家',['桜島大根は、世界一大きい大根としてギネス記録に認められたんじゃ。','重さ30kgをこえるもんもある！'],'daikon'),
+  person('みかん農家',['桜島小みかんは直径4〜5cmくらい。「世界一小さいみかん」ともいわれる。','小さかばってん、甘みがぎゅっとつまっちょっど。'],'komikan'),
+ ]},
+ nishinoomote:{d:'種子島の玄関口。鉄砲伝来の島。',people:()=>[
+  {n:'船頭のゲンジ',talk:ferry},
+  person('鍛冶場の職人',['この島には、鉄砲づくりの技から生まれた「種子鋏（たねばさみ）」も伝わっちょる。','刃物の町なんじゃ。']),
+ ]},
+ space:{d:'海に面したロケット発射場。',people:()=>[
+  person('宇宙センターの職員',['種子島宇宙センターは日本最大のロケット発射場です。','海に囲まれた景色から「世界一美しい発射場」ともいわれます。H3ロケットもここから打ち上げられています。'],'space'),
+ ]},
+ miyanoura:{d:'屋久島の港町。深い森と苔の島。',people:()=>[
+  {n:'船頭のゲンジ',talk:ferry},
+  person('山岳ガイド',['屋久島の宮之浦岳は標高1936m。九州で一番高い山じゃ。','屋久島は1993年、白神山地とともに日本で初めて世界自然遺産になった。'],'miyanoura'),
+  person('民宿のおばあ',['屋久島は「ひと月に35日雨が降る」といわれるほど雨が多かとよ。','その雨が、苔と森を育てちょる。'],'ame'),
+ ]},
+ naze:{d:'奄美大島の中心の港町。南国の花が咲く。',people:()=>[
+  {n:'船頭のゲンジ',talk:ferry},
+  person('紬の織り手',['大島紬は、テーチ木で染めたあと、泥田で染める「泥染め」で深い黒褐色になるんよ。','一反を織りあげるには長い月日がかかるとよ。'],'tsumugi'),
+  person('食堂のおかみ',['奄美の郷土料理「鶏飯」、食べていきなさい。','ごはんに鶏肉、錦糸卵、しいたけをのせて、鶏スープをかけるとよ。'],'keihan'),
+  person('森のガイド',['2021年、奄美大島・徳之島・沖縄島北部・西表島が世界自然遺産になった。','アマミノクロウサギは特別天然記念物。夜の森で会えるかもしれんよ。'],'amamiWH'),
+ ]},
+ tatsugo:{d:'奄美大島北部の集落。西郷が暮らした家がのこる。',people:()=>[
+  person('集落のおばあ',['西郷どんが暮らした家は、今もこの龍郷にのこっちょる。','島の人は、困ったときは助け合う。「結（ゆい）」の心じゃ。']),
+ ]},
+};
+async function scholar(){
+  const n=Object.keys(S.dex).length;S.f.rew=S.f.rew||0;
+  const R=[[10,'tonkatsu',3,'黒豚とんかつ×3'],[20,'omamori',2,'霧島のお守り×2'],[30,'shirokuma',2,'白くま×2'],[40,'eq:tsumugi',1,'大島紬の衣'],[DEXN,'eq:yogan',1,'溶岩石の鎧']];
+  await say([`ほう、旅の手帳か。いま ${n}項目 書いてあるな。`,'鹿児島のことを知れば知るほど、旅は楽しゅうなる。書きためたら見せにきやんせ。'],'手帳好きの学者');
+  while(S.f.rew<R.length&&n>=R[S.f.rew][0]){const[,k,c,l]=R[S.f.rew];
+    if(k.startsWith('eq:')){S.bag=S.bag||{};S.bag[k.slice(3)]=(S.bag[k.slice(3)]||0)+1;}else S.items[k]=(S.items[k]||0)+c;
+    S.f.rew++;await say(`${R[S.f.rew-1][0]}項目のお祝いじゃ！ ${l}を受け取った！`,'手帳好きの学者');}
+  if(S.f.rew<R.length)await say(`次は ${R[S.f.rew][0]}項目で、ほうびを出そう。`,'手帳好きの学者');
+}
+async function ferry(){
+  const here=S.map==='field'&&placeAt(S.x,S.y);
+  if(!S.seals.kirishima)return say(['今は海が荒れて、船が出せん…。','霧島の山の主が鎮まれば、風もおさまるかもしれん。'],'船頭のゲンジ');
+  const L=[{id:'port',n:'鹿児島港',ok:1},{id:'nishinoomote',n:'種子島（西之表）',ok:1},{id:'miyanoura',n:'屋久島（宮之浦）',ok:S.seals.tane},{id:'naze',n:'奄美大島（名瀬）',ok:S.f.betray},...FERRY_EXTRA.map(d=>({id:d.id,n:d.n,ok:d.ok()}))].filter(d=>d.id!==(here&&here.id));
+  const i=await choose('⛴ どこへ渡る？',[...L.map(d=>({t:d.n,dis:!d.ok,s:d.ok?'':'まだ波が高い'})),{t:'やめる'}],'船頭のゲンジ「どこへでも連れてっど！」');
+  if(i>=L.length)return;
+  BGM.lock('ship');const d=P(L[i].id);warpField(d.x,d.y);draw();
+  try{await say(['船頭のゲンジ|よし、帆を上げっど！','船は波をこえて進む……',{port:'鹿児島港に着いた。正面に桜島が見える。',nishinoomote:'種子島に着いた。南北に細長い島だ。',miyanoura:'屋久島に着いた。山の上まで深い森におおわれている。',naze:'奄美大島に着いた。あたたかい風が吹いている。',...PORTMSG2}[d.id]]);}finally{BGM.unlock();}
+  await townEvents(d);
+}
+async function shop(id){
+  const sh=SHOPS[id];
+  while(true){
+    const c=await choose('お店',[{t:'どうぐを買う'},{t:'武器・防具を買う'},{t:'やめる'}],`所持金 ${S.gold}文`);
+    if(c===2)return;
+    if(c===0){while(true){const o=sh.it.map(k=>({t:`${ITEMS[k].n}　${ITEMS[k].p}文`,s:`${ITEMS[k].d}（持っている数 ${S.items[k]||0}）`,dis:S.gold<ITEMS[k].p}));o.push({t:'もどる'});
+      const i=await choose('どうぐ　所持金 '+S.gold+'文',o);if(i>=sh.it.length)break;const k=sh.it[i];S.gold-=ITEMS[k].p;S.items[k]=(S.items[k]||0)+1;hud();toast(ITEMS[k].n+'を 買った');}}
+    else{while(true){const o=sh.eq.map(k=>{const e=EQ[k],ws=S.party.filter(m=>e.who.includes('*')?!CH[m.id].ai:e.who.includes(m.id)).map(nm).join('・')||'（今の仲間は装備できない）';return{t:`${e.n}　${e.p}文`,s:`${e.k==='w'?'こうげき':'しゅび'}+${e.v}　装備：${ws}<br>${e.d}`,dis:S.gold<e.p};});o.push({t:'もどる'});
+      const i=await choose('武器・防具　所持金 '+S.gold+'文',o);if(i>=sh.eq.length)break;const k=sh.eq[i];S.gold-=EQ[k].p;await equipNew(k);hud();}}
+  }
+}
+async function equipNew(k){
+  const e=EQ[k];const cand=S.party.filter(m=>!CH[m.id].ai&&(e.who.includes('*')||e.who.includes(m.id)));
+  if(!cand.length){S.bag=S.bag||{};S.bag[k]=(S.bag[k]||0)+1;await say(`${e.n}を ふくろに しまった。`);return;}
+  const i=await choose(`${e.n}を だれが装備する？`,[...cand.map(m=>{const cur=m[e.k]?EQ[m[e.k]]:null;return{t:nm(m),s:`いまの装備：${cur?cur.n+'（+'+cur.v+'）':'なし'}`};}),{t:'ふくろに しまう'}]);
+  if(i>=cand.length){S.bag=S.bag||{};S.bag[k]=(S.bag[k]||0)+1;return;}
+  const m=cand[i];if(m[e.k]){S.bag=S.bag||{};S.bag[m[e.k]]=(S.bag[m[e.k]]||0)+1;}m[e.k]=k;toast(`${nm(m)}は ${e.n}を 装備した`);
+}
+async function innStay(p){
+  const cost=6*S.party.length+Math.floor(hero().lv*1.5);
+  const i=await choose('宿屋',[{t:`泊まる（${cost}文）`,dis:S.gold<cost},{t:'やめる'}],'「旅のおかた、ひと晩 いかがですか？」');
+  if(i)return;S.gold-=cost;alive().forEach(m=>{const s=mst(m);m.hp=s.mhp;m.mp=s.mmp;});S.inn=p.id;save();hud();SFX.rest();
+  await say(['ゆうべは ゆっくり 休めた。','「行ってらっしゃいませ。」（記録しました）'],null,{dark:1});
+}
+async function shrine(p){
+  const dead=S.party.filter(m=>m.hp<=0);
+  const o=[{t:'旅の記録をつける'},...dead.map(m=>({t:`${nm(m)}を 生きかえらせる（${m.lv*8}文）`,dis:S.gold<m.lv*8})),{t:'やめる'}];
+  const i=await choose('お社',o,'「よう参られた。神さまに 何を おねがいしますかな？」');
+  if(i===0){S.inn=p.id;await say(save()?'旅の記録を つけました。':'この環境では記録できませんでした。','神主');}
+  else if(i<=dead.length){const m=dead[i-1];S.gold-=m.lv*8;m.hp=mst(m).mhp;hud();await say(`${nm(m)}は 生きかえった！`,'神主');}
+}
+async function enterTown(p){BGM.lock('town');try{await enterTownInner(p);}finally{BGM.unlock();}}
+async function enterTownInner(p){
+  const t=TOWNS[p.id];
+  SFX.door();
+  if(t.ev)await t.ev();
+  while(true){
+    if(S.map!=='field'||S.x!==p.x||S.y!==p.y)return;
+    const ppl=t.people();
+    const opts=ppl.map(m=>({t:'💬 '+m.n}));
+    if(SHOPS[p.id])opts.push({t:'🏪 お店'});
+    if(INNS.includes(p.id)){opts.push({t:'🛏 宿屋'});opts.push({t:'⛩ お社（記録・復活）'});}
+    opts.push({t:'🚶 外に出る'});
+    const i=await choose(p.n,opts,t.d);
+    if(i<ppl.length){await ppl[i].talk();continue;}
+    const lab=opts[i].t;
+    if(lab.includes('お店'))await shop(p.id);
+    else if(lab.includes('宿屋'))await innStay(p);
+    else if(lab.includes('お社'))await shrine(p);
+    else return;
+  }
+}
+
+/* ================= 物語 ================= */
+async function prologue(){
+  busy=true;BGM.lock('prologue');
+  await say(['――10年前。','その夜、桜島は赤く燃え、空から黒い灰が降りしきった。','郷中の頭・隼之助（はやのすけ）は、刀ひとつで火口へ向かった。'],null,{dark:1});
+  await showCard('haya','郷中の頭・隼之助');
+  await say(['隼之助|ハヤト、母さんを頼んだぞ。','……それが、父の最後の言葉だった。','――そして、今。'],null,{dark:1});
+  await say(['キチノスケ|ハヤト！ 起きっか！ 灰ん魔物が城下に出たど！','郷中の師匠・キチノスケが、木刀を手に飛びこんできた。','キチノスケ|おいがついちょる。示現流の稽古を思い出せ。初太刀に、すべてをかけるんじゃ！']);
+  addDex('jigen');
+  S.party.push(mkMember('kichi',18));
+  const r=await battle([mkFoe('joka',1),mkFoe('joka',1)]);
+  removeMember('kichi');delete S.stash.kichi;hero().hp=mst(hero()).mhp;
+  await say(['キチノスケ|…よう戦った。じゃっどん、これは始まりにすぎん。','キチノスケ|10年前と同じじゃ。桜島の奥で「灰の大王」が目を覚ましかけちょる。','キチノスケ|おはんの父・隼之助どんが、命がけで封じたもんじゃ。','キチノスケ|夜が明けたら鶴丸城へ行け。殿がお呼びじゃ。','ハヤトは 父の形見の刀のつばを、強くにぎりしめた。']);
+  addDex('hayato');
+  BGM.unlock();busy=false;draw();
+}
+async function lordScene(){
+  BGM.lock('castle');
+  await say('鶴丸城――天守を持たぬ、薩摩の城。');
+  await showCard('tono','薩摩を治める殿');
+  await say(['殿|そなたが隼之助の子か。よう似ておる。','殿|灰の大王を封じるには、5つの「十字の珠」が要る。島津の家紋・丸に十字の力を宿した珠じゃ。','殿|珠のありかは、斉彬公が磯の集成館に残した記録に記されておるはず。','そのとき、広間の戸が勢いよく開いた。','？？？|待ってくいやい！ おいも行きもす！','ハヤトの幼なじみ、城下一の秀才・イチゾウだ。','イチゾウ|ハヤトは剣はできても、頭はからっきしじゃっで。おいがおらんと、道に迷うて終わりじゃ。','イチゾウ|…それに、おいは見てみたか。この鹿児島を、この手で変えられるかどうか。']);
+  addDex('shimadzu');
+  S.f.lord=1;addMember('ichizo',Math.max(1,hero().lv));await joinMsg('ichizo');
+  await say(['殿|二人とも、たのんだぞ。','殿|旅の支度金じゃ。持っていけ。','100文を 受け取った！']);S.gold+=100;
+  BGM.unlock();
+}
+async function isoScene(){
+  await say(['集成館の古い蔵。ほこりをかぶった書物の山。','イチゾウ|あった…！ 斉彬公の手による記録じゃ。','書物にふれた瞬間、まばゆい光が二人をつつんだ――']);
+  await memory('嘉永4年（1851年）磯',['島津斉彬|わしは島津斉彬。この年、第11代薩摩藩主となった。','島津斉彬|海の向こうでは、西洋の国々が蒸気船と大砲でアジアにせまっておる。','島津斉彬|日本を守るには、自らの手で鉄をつくり、船をつくり、国を富ませねばならん。','島津斉彬|この磯に反射炉を築け。ガラスも、紡績も、ここで興すのじゃ。','反射炉は、鉄を溶かして大砲を造るための炉。斉彬は失敗をくり返しながらも、この地に工場群「集成館」を築き上げた。','その志は、西郷隆盛や大久保利通ら、多くの若者に受けつがれていく――']);
+  addDex('nariakira');
+  await say(['イチゾウ|……すごか。たった一人の志が、国を動かしたんじゃ。','イチゾウ|おいも、いつか……。','記録には、5つの珠のありかが記されていた。','「南薩の湖の底」「霧島の峰」「種子島の岬」「屋久島の古き森」「奄美の森」','イチゾウ|まずは南じゃ。池田湖なら、指宿の近くじゃな。']);
+  S.f.iso=1;
+}
+async function ibusukiScene(){
+  await say(['湯けむりの町・指宿。','きゃあっ！','神社の境内で、娘が魔物に囲まれている！']);
+  const r=await battle([mkFoe('nansatsu',1.6),mkFoe('nansatsu',1.6)]);
+  if(r==='lose'){await defeat();return;}
+  await say(['？？？|あいがとさげもした！…あ、鹿児島弁で「ありがとうございました」って意味よ。','オカツ|うちはオカツ。今和泉の社の娘です。','オカツ|篤姫さまも、この今和泉のお生まれなんよ。うちの名前は、篤姫さまの幼い名「於一（おかつ）」からいただいたと。','オカツ|…池田湖のヌシが灰に呑まれて、湖が濁ってしもうた。魔物もそこから出てきよる。','オカツ|うちも連れてって。祈りの力なら、少しはあるけん。']);
+  S.f.okatsu=1;addMember('okatsu',Math.max(1,hero().lv));await joinMsg('okatsu');
+}
+async function tokiScene(){
+  await say(['種子島の港町・西之表。','……鍛冶場から、鉄を打つ音が聞こえない。','？？？|あんたら、本土から来た人？','トキ|うちはトキ。鉄砲鍛冶の娘。','トキ|…父ちゃんが、南の門倉岬の砦で、からくり大筒に連れていかれたと。','トキ|門倉岬は、昔ポルトガル人の船が流れ着いた岬。あそこに珠があるなら……うちも行く！ 父ちゃんを取り返す！']);
+  S.f.toki=1;addMember('toki',Math.max(1,hero().lv-1));await joinMsg('toki');
+}
+async function townEvents(p){
+  if(p.id==='nishinoomote'&&!S.f.toki)await tokiScene();
+  if(TOWNS[p.id]&&TOWNS[p.id].ev)await TOWNS[p.id].ev();
+}
+async function visit(p,px,py){
+  if(p.k==='cave')return caveEnter(p,px,py);
+  if(p.id==='kaimon'){await say(['目の前に、美しい円すい形の山がそびえている。','開聞岳（924m）。その姿から「薩摩富士」とよばれる。']);addDex('kaimon');return;}
+  if(p.id==='sata'){await say(['ここは九州本土最南端・佐多岬。','海の向こうに、種子島と屋久島がうっすら見える。']);addDex('sata');return;}
+  if(p.id==='kagoshima'&&!S.f.lord)await lordScene();
+  if(p.id==='iso'&&S.f.lord&&!S.f.iso)await isoScene();
+  if(p.id==='ibusuki'&&!S.f.okatsu){await ibusukiScene();if(S.map!=='field'||S.x!==p.x)return;}
+  if(p.id==='nishinoomote'&&!S.f.toki)await tokiScene();
+  if(p.id==='tatsugo'&&S.f.betray&&!S.f.amamiMem)await amamiMemory();
+  if(p.id==='sakuramura'&&!S.f.taisho)await taishoMemory();
+  if(p.id==='koyama'&&S.f.kekkai&&!S.f.koyama)await koyamaScene();
+  await enterTown(p);
+}
+async function caveEnter(p,px,py){
+  const d=DG[p.id];
+  if(d.modern){if(!S.f.mStart){await say(`${d.n}。……空間が、ゆがんで見える。<br><small>（まずは天文館の古書店へ）</small>`);return;}
+    const c=await choose(`${d.n}に 入る？`,[{t:'入る'},{t:'やめる'}],S.f[d.modern]?'裂け目はもう閉じている。宝箱の取り残しを探しに行ける':`時の裂け目（全${d.fl}階）`);if(c)return;
+    S.map='dg';S.dg={id:p.id,f:1};S.x=1;S.y=1;S.trail=[];S.steps=0;draw();toast(`${d.n} 1F`);return;}
+  if(d.side){const st=(S.q||{})[d.side]||0;
+    if(!st){await say(`${d.n}。……奥から、魔物の気配がする。<br><small>（今は用がない。困っている人がいるかもしれない）</small>`);return;}
+    const c=await choose(`${d.n}に 入る？`,[{t:'入る'},{t:'やめる'}],st>=2?'宝箱の取り残しを探しに行ける':`寄り道の迷宮（全${d.fl}階）`);if(c)return;
+    S.map='dg';S.dg={id:p.id,f:1};S.x=1;S.y=1;S.trail=[];S.steps=0;draw();toast(`${d.n} 1F`);return;}
+  if(d.osumi){
+    if(!S.f.koyama){await say(`${d.n}。白い土の崖の奥に、古い塚がある。<br><small>（今は用がない。大隅のどこかで、言い伝えを聞けるかもしれない）</small>`);return;}
+    const c=await choose(`${d.n}に 入る？`,[{t:'入る'},{t:'やめる'}],S.f.tate?'宝箱の取り残しを探しに行ける':`全${d.fl}階の迷宮。いちばん奥に「隼人の盾」が眠る。`);if(c)return;
+    S.map='dg';S.dg={id:p.id,f:1};S.x=1;S.y=1;S.trail=[];S.steps=0;draw();toast(`${d.n} 1F`);return;}
+  if(p.id==='final'){
+    if(S.seals.amami&&!S.f.kekkaiOpen&&!S.f.won){await say(['灼熱の結界が行く手をはばむ…！','（垂水の先、溶岩の道の結界をやぶらなければ…）']);S.x=px;S.y=py;S.trail=[];return;}
+    if(!S.seals.amami){await say(['灼熱の結界が行く手をはばむ…！','（まだ近づくことはできない）']);S.x=px;S.y=py;S.trail=[];return;}
+  }else if(S.seals[d.seal]){await say(`${d.n}。今はおだやかな空気が流れている。`);
+    const c=await choose(`${d.n}に 入る？`,[{t:'入る'},{t:'やめる'}],'宝箱の取り残しを探しに行ける');if(c){return;}}
+  else{const c=await choose(`${d.n}に 入る？`,[{t:'入る'},{t:'やめる'}],`全${d.fl}階の迷宮。いちばん奥に珠を守る主がいる。`);if(c)return;}
+  S.map='dg';S.dg={id:p.id,f:1};S.x=1;S.y=1;S.trail=[];S.steps=0;draw();
+  toast(`${d.n} 1F`);
+}
+async function bossEvent(id,px,py){
+  const back=()=>{S.x=px;S.y=py;S.trail=[];};
+  if(id==='final')return finalEvent(back);
+  const d=DG[id];
+  if(d.side)return sideBoss(id,back);
+  if(d.modern)return modernBoss(id,back);
+  if(d.osumi)return osumiBoss(id,back);
+  if(S.seals[d.seal]){await say('主がいた場所には、静かな光だけが残っている。');return;}
+  const pre={
+   ikeda:['地底湖の水面が、ぶくぶくと泡立った。','池田湖は九州最大の湖。大ウナギがすむことで知られる。','オカツ|来るよ…！ ヌシが、灰に呑まれちょる！'],
+   tengu:['高千穂峰の頂。天の逆鉾が、灰で黒くにごっている…！','逆鉾の大天狗|ここは神が降り立った山ぞ。人の子が何をしに来た！','イチゾウ|話の通じる相手じゃなか。来るぞ！'],
+   karakuri:['砦の奥。鎖につながれた男がいる！','トキ|父ちゃん！！','その前に、灰をまとった巨大なからくり大筒が立ちはだかった！'],
+   kodama:['苔の森の最奥。見上げるほどの巨木がそびえる。','縄文杉――樹齢は2000年以上とも7200年ともいわれる屋久杉。','その幹から、灰色にくすんだ木霊があふれ出た！'],
+   kenmun:['ガジュマルの大樹。枝の上から、赤く光る目がこちらを見下ろしている。','キチノスケ|ケンムンじゃ。本当は、いたずら好きの島の守り神のようなもんじゃが…','灰のケンムン|ケケケケ……！'],
+  }[id];
+  await say(pre);
+  const c=await choose(`${BOSS[id].n}と 戦う？`,[{t:'⚔ たたかう'},{t:'いったん下がる'}]);
+  if(c){back();return;}
+  const r=await battle([{...BOSS[id]}],{boss:id});
+  if(r==='lose'){await defeat();return;}
+  S.seals[d.seal]=1;
+  await bossAfter(id);
+  if(S.map==='dg'){const p=P(id);warpField(p.x,p.y);}
+  draw();
+}
+async function bossAfter(id){
+  if(id==='ikeda'){
+    await say(['ヌシの体から灰が抜け、大きなウナギは静かに湖の底へ帰っていった。','湖の底に、赤い光がゆらめいている。','十字の珠（南薩）を 手に入れた！','珠にふれた瞬間、光がオカツをつつんだ――']);
+    await memory('嘉永6年（1853年）鶴丸城',['今和泉島津家の姫・於一（おかつ）は、斉彬の養女となり「篤姫」と名を改めた。','篤姫|鹿児島の桜島とも、これでお別れ……。','篤姫|母上、わたくしは江戸へまいります。','篤姫は13代将軍・徳川家定の御台所となった。','夫の死後も江戸城に残り、1868年の江戸城無血開城では、徳川家と江戸の人々を守るため力を尽くした。','篤姫は生涯、ふるさと鹿児島に帰ることはなかったと伝えられる。']);
+    addDex('atsuhime');addDex('ikeda');
+    await say(['オカツ|……一度も、帰れんかったんね。','オカツ|それでも、守りたいもんのために生きたんじゃね。','オカツ|うちも、負けとられん。','イチゾウ|次の珠は霧島じゃ。錦江湾の奥、加治木をこえて北へ行くぞ。']);
+  }
+  if(id==='tengu'){
+    await say(['天の逆鉾が輝きをとりもどした。大天狗は霧の中へ消えていった。','十字の珠（霧島）を 手に入れた！','珠が、遠い戦場の記憶を映し出す――']);
+    await memory('慶長5年（1600年）関ヶ原',['天下分け目の戦い。西軍についた島津義弘の手勢は、わずか1500ほどだった。','西軍は総崩れ。まわりはすべて敵。','島津義弘|退くなら、前へ退け！ 敵の真ん中を突っ切る！','島津勢は、家康の本陣の前を正面突破した。','兵が少しずつその場に残り、追ってくる敵を食い止める「捨て奸（すてがまり）」。','多くの命とひきかえに、義弘は薩摩へ帰り着いた。生き残ったのは80人ほどだったという。','世に名高い「島津の退き口」である。']);
+    addDex('sekigahara');
+    await say(['イチゾウ|命を捨ててでも、大将を生かす……そいが、薩摩の戦い方か。','イチゾウ|……おいには、ようわからん。','オカツ|イチゾウさん？','イチゾウ|いや、なんでもなか。海が静まったはずじゃ。鹿児島港から、種子島へ渡れるぞ。']);
+  }
+  if(id==='karakuri'){
+    await say(['からくり大筒は動きを止めた。','トキ|父ちゃん！！','トキの父|トキ…！ 来てくれたか……。','十字の珠（種子島）を 手に入れた！','砦の奥に、古い船の板がまつられている。珠の光が、それを照らした――']);
+    await memory('天文12年（1543年）門倉岬',['一隻の大きな船が、嵐で種子島の南端に流れ着いた。乗っていたのはポルトガル人だった。','種子島時堯|その筒は何だ？ ……雷のような音で、的を撃ちぬいたぞ！','まだ10代の島主・種子島時堯は、鉄砲2丁を大金で買い取った。','そして刀鍛冶・八板金兵衛に、同じものを造るよう命じた。','金兵衛は苦心の末、銃身の底をふさぐ「ねじ」の仕組みを学び、国産の鉄砲を完成させた。','鉄砲は「種子島」とよばれ、日本中に広まり、戦のかたちを変えていった。']);
+    addDex('teppo');
+    await say(['トキの父|わしらの先祖は、そうやって鉄を打ってきたんじゃ。','トキの父|トキ、行ってこい。島の鍛冶の誇りを見せてこい！','トキ|……うん！']);
+    await say(['――その夜。','波の音だけが聞こえる宿で、イチゾウはひとり、珠を見つめていた。','？？？|……珠を集める者よ。','イチゾウ|！？ だいじゃ！','？？？|鹿児島は百年、千年と、灰に苦しんできた。','？？？|珠をすべてわたしに渡せ。そうすれば、灰は二度と降らぬ。','イチゾウ|…………。','声は、それきり聞こえなくなった。','翌朝。イチゾウは、いつもより口数が少なかった。'],null,{dark:1});
+    S.f.whisper=1;
+  }
+  if(id==='kodama'){
+    await say(['木霊|ひとの子よ……灰は、奪うだけではない……','木霊は「ありがとう」とささやき、千年の森へ溶けていった。','十字の珠（屋久島）を 手に入れた！','珠の奥から、はるか昔の大地の記憶が流れこんでくる――']);
+    await memory('約7300年前　南の海',['薩摩半島の南の海底で、「鬼界カルデラ」が巨大な噴火を起こした。','火砕流は海をこえ、降りつもった火山灰は南九州をおおいつくした。','南九州で栄えていた縄文の人々の暮らしは、大きな打撃を受けた。','――それでも、灰の大地に森はよみがえり、人々はまた暮らしを始めた。','縄文杉は、そのあとの長い長い時を、じっと見つめてきた。']);
+    addDex('kikai');addDex('jomon');
+    await say(['オカツ|灰は土になって、森を育てる……。','トキ|鹿児島の白か土・シラスも、火山の灰からできちょるっち聞いたことある。','イチゾウ|……灰がなければ。灰さえなければ、鹿児島は、もっと……。']);
+    await timeslip();
+  }
+  if(id==='kenmun'){
+    await say(['ケンムンは正気にもどり、ガジュマルの枝の上でけらけらと笑った。','ケンムン|ケケッ。助かったぞ、人の子。','十字の珠（奄美）を 手に入れた！','ケンムン|…さっき、黒い灰をまとった若者が、北の空へ飛んでいったぞ。火の山のほうへな。','キチノスケ|イチゾウじゃ……！','キチノスケ|桜島へ行くぞ。大隅の垂水から、溶岩の道を歩いて渡るんじゃ。']);
+    addDex('kenmun');
+  }
+}
+async function betrayal(){
+  BGM.lock('sad');
+  await say([S.f.mDone?'――その夜ふけ。みんなが寝しずまったころ。':'――その夜。宮之浦の宿。','？？？|珠は4つそろった。それで十分だ。','？？？|わたしに渡せば、もう灰は降らせぬ。おまえの望みどおり、鹿児島は生まれ変わる。','イチゾウ|……未来でも、灰は降りつづけちょった。何百年たっても、ずっと。','イチゾウ|だれかが、終わらせんといかん。','イチゾウ|……ハヤト、すまん。','イチゾウ|おいは、おいのやり方で、鹿児島を救う。'],null,{dark:1});
+  await say(['朝。目が覚めると、イチゾウの姿がない。','4つの十字の珠も、消えている！','枕元に、置き手紙があった。','「珠はおいがあずかる。灰の大王と話をつけてくる。おはんらは、もう戦わんでよか。――一蔵」','オカツ|うそ……イチゾウさんが……','トキ|追いかけよう！ 今ならまだ――','そのとき、港から汽笛が聞こえた。']);
+  removeMember('ichizo');S.f.betray=1;
+  await say(['キチノスケ|……やはり、こうなったか。','キチノスケ|殿から話を聞いて、追いかけてきた。あいつの目は、昔の話に出てくる男と同じ目をしちょった。','キチノスケ|昔、加治屋町に二人の若者がおった。西郷吉之助と、大久保一蔵じゃ。','キチノスケ|二人は兄弟のように育ち、力を合わせて明治の新しか国をつくった。','キチノスケ|じゃっどん、やがて国の進め方をめぐって道を分かった。','キチノスケ|西郷は鹿児島に戻り、1877年の西南戦争で城山に散った。翌年、大久保も東京で暗殺された。','キチノスケ|大久保はそのとき、西郷からの古い手紙を持っちょったと伝えられちょる。','キチノスケ|どっちも、国を思う心は同じじゃった。……イチゾウも、きっとそうじゃ。','キチノスケ|珠はもう一つ、奄美の森に残っちょる。それがある限り、大王は完全には目覚めん。','キチノスケ|おいも行こう。あのバカ弟子を、連れ戻しにな。']);
+  addDex('saigoOkubo');
+  BGM.unlock();addMember('kichi',18);await joinMsg('kichi');
+}
+async function amamiMemory(){
+  await say(['西郷が暮らしたという家の前に立つと、ケンムンの笛のような風が吹いた――']);
+  await memory('安政6年（1859年）奄美大島・龍郷',['西郷吉之助は、幕府の目からのがれるため、奄美大島へ送られた。','すべてを失ったと思っていた西郷を、島の人々は迎えいれた。','西郷は島の娘・愛加那と結ばれ、子どもにも恵まれた。','薩摩藩の厳しい砂糖の取り立てに苦しむ、島の人々の暮らしも目にした。','西郷が好んで書いた言葉「敬天愛人」――天を敬い、人を愛する。その心は、こうした日々の中で深められていったともいわれる。']);
+  addDex('saigoAmami');addDex('keiten');
+  await say(['キチノスケ|ハヤト。イチゾウを憎んじゃならん。','キチノスケ|人を愛するちゅうことは、まちごうた友を見捨てんことじゃ。','キチノスケ|珠は、この西のガジュマルの森の奥じゃ。']);
+  S.f.amamiMem=1;
+}
+/* ===== 大隅の章 ===== */
+async function kekkaiEvent(){
+  if(!S.f.tate){
+    if(S.f.kekkai){await say(['灼熱の結界が、ごうごうとうなっている。熱くて近づけない…！',S.f.koyama?'（高隈山の隼人塚で、隼人の盾を手に入れよう）':'（鹿屋の東・高山のお社で、言い伝えを聞こう）']);return;}
+    await say(['垂水の先。桜島へとつづく溶岩の道が、赤くかがやいている。','近づくと、熱い風が壁のように押しかえしてきた！','灼熱の結界だ……！','オカツ|熱っ……！ これじゃ一歩も進めんよ！','キチノスケ|大王め。イチゾウが持っていった4つの珠の力で、結界を張りなおしたか……','？？？|……やめときなされ。ふつうの者には、その結界はやぶれん。','白いひげの老人が、杖をついて立っていた。','垂水の古老|わしは垂水の者じゃ。この道が燃えだしてから、毎日ここで見張っちょる。','垂水の古老|大隅には、古か言い伝えがある。「火の山の門ひらかんとすれば、隼人の盾をかかげよ」――','ハヤト|隼人の……盾？','垂水の古老|くわしい話は、鹿屋の東・高山のお社の神主どんが知っちょる。流鏑馬で名高い、古いお社じゃ。','トキ|ハヤト、あんたと同じ名前じゃなかね！','キチノスケ|……行ってみる価値はありそうじゃな。']);
+    S.f.kekkai=1;toast('大隅の章 はじまり');return;}
+  await say(['溶岩の道の前。灼熱の結界が、ごうごうとうなっている。','垂水の古老|おお……その盾は！','ハヤトは、隼人の盾を高くかかげた。','赤・白・黒の渦がまわりはじめ、まばゆい光があふれ出す！','キチノスケ|ハヤト、声じゃ！ 隼人の声で、悪かもんを追いはらえ！','ハヤト|うおおおおおおおっ！！','オカツ|ウオオーーン！','トキ|ウォォーーーン！！','キチノスケ|ウオオオオオオオオッ！！','四人の声がひとつになり、結界に大きなひびが走った――','パリーン！','灼熱の結界が、くだけ散った！','垂水の古老|……隼人の声じゃ。生きちょるうちに、聞けるとは思わんかった。','垂水の古老|行きなされ。大隅の者みんなが、おはんらを待っちょった。','キチノスケ|桜島の火口へ。……イチゾウが待っちょる。']);
+  S.f.kekkaiOpen=1;toast('灼熱の結界をやぶった！ 桜島へ渡れる');
+}
+async function koyamaScene(){
+  await say(['高山の古いお社。境内に、馬が走るためのまっすぐな道がのびている。','神主|よう来なさった。垂水の古老から、話は聞いちょる。','神主|ここ高山では、毎年秋に流鏑馬（やぶさめ）を奉納する。走る馬の上から、的を射ぬく神事じゃ。','神主|このあたりは昔、肝付氏という一族が治めちょった。島津と長く争い、のちに島津に従ったと伝わる。','神主|じゃが、もっともっと昔――この地には「隼人」と呼ばれる人々が暮らしちょった。']);
+  addDex('yabusame');addDex('kimotsuki');
+  await memory('8世紀　平城京',['奈良の都・平城京。宮殿の門の前に、南九州から来た人々が並んでいた。','隼人――朝廷に仕え、宮殿の門を守る役目をになった人々。','手にした大きな木の盾には、うずをまくようなふしぎな模様。赤・白・黒の三色でいろどられている。','儀式の日、隼人たちは犬の遠吠えのような声をあげた。','「吠声（はいせい）」――悪いものを追いはらう声と考えられていた。','713年、南九州に「大隅国」がつくられた。','都のやり方を押しつけられることに反発し、720年には隼人が大きな戦いを起こしたこともあった。','それでも隼人の盾と声は、長く都の儀式に受けつがれていった。']);
+  addDex('osumikoku');addDex('hayatoTate');addDex('kenpai');
+  await say(['神主|奈良の平城宮の跡からは、本物の「隼人の盾」が見つかっちょる。','神主|……ここからは、このお社にだけ伝わる話じゃが。','神主|その盾のうち一枚が、ふるさとの大隅に帰ってきた。そして高隈山の奥の「隼人塚」に、まつられたという。','神主|じゃが近ごろ、塚のまわりのシラスが大きくくずれて、白い大蛇が出るといううわさじゃ。','キチノスケ|……ハヤト。おはんの名は、隼之助どんが、この隼人からつけたもんじゃ。','キチノスケ|「強く、まっすぐで、ふるさとを守る者になれ」――そう言うちょった。','ハヤト|……父上が。','ハヤト|行こう。隼人の盾を、むかえに行く！']);
+  S.f.koyama=1;toast('鹿屋の北西・高隈山の隼人塚へ');
+}
+async function osumiBoss(id,back){
+  if(S.f.tate){await say('塚は静かだ。白い土の崖に、風だけが吹いている。');return;}
+  await say(['高隈山の奥。白い土の崖にかこまれて、苔むした石の塚がある。','塚の前の地面が、ずるずると盛りあがった。','シラスの土が、巨大な白い大蛇の形になっていく！','キチノスケ|シラスは水をふくむと、くずれやすくなる土じゃ。大雨のたびに、崖くずれで人を苦しめてきた……','オカツ|来るよ！']);
+  const c=await choose(`${BOSS[id].n}と 戦う？`,[{t:'⚔ たたかう'},{t:'いったん下がる'}]);if(c){back();return;}
+  const r=await battle([{...BOSS[id]}],{boss:id});
+  if(r==='lose'){await defeat();return;}
+  S.f.tate=1;S.bag=S.bag||{};S.bag.hayatoTate=(S.bag.hayatoTate||0)+1;
+  await say(['大蛇はくずれ、ただの白い土の山にもどった。','塚の石がひらき、中から一枚の木の盾があらわれた。','赤・白・黒の渦の模様が、ほのかに光っている。','隼人の盾を 手に入れた！<br><small>（ハヤトの防具。コマンド→そうびで身につけられる）</small>','盾を手にした瞬間、ハヤトの胸の奥で、何かが熱く鳴った。','トキ|……ハヤト、あそこ！','遠くの尾根に、黒い灰をまとった人影が立っていた。','キチノスケ|イチゾウ……！','人影はこちらを一度だけふりかえり、灰の風の中へ消えていった。','オカツ|……今、なんか言いよった気がする。','ハヤト|「来るな」……か。','ハヤト|……行くさ。かならず、連れもどす。','キチノスケ|垂水へもどるぞ。溶岩の道の結界を、その盾でやぶるんじゃ。']);
+  const p=P(id);warpField(p.x,p.y);draw();
+}
+async function taishoMemory(){
+  await say(['桜島の村。家々の屋根に、灰が白く積もっている。','村の古老|よう来たのう。この島の昔話を聞いていかんか。']);
+  await memory('大正3年（1914年）1月　桜島',['その数日前から、桜島では地震が続き、井戸の水や海辺のようすが変わっていった。','それでも測候所は「噴火の心配はない」と伝えていた。','そして、大噴火。','流れ出た溶岩は海峡をうめつくし、桜島は大隅半島と陸続きになった。','異変に気づいて早く島を離れた人々の多くが、命を守った。','のちに建てられた記念碑には、「理論を信じきらず、異変を感じたら早く逃げよ」という教えが刻まれている。']);
+  addDex('taisho');addDex('kinenhi');
+  await say(['村の古老|桜島の人は、今も火の山とともに生きちょる。灰が降っても、畑を耕し、子を育てる。','村の古老|火口へ行くなら、村で支度をしていきなされ。']);
+  S.f.taisho=1;
+}
+async function finalEvent(back){
+  if(!S.f.ichizoFought){
+    await say(['火口のふち。赤黒い光の中に、ひとりの若者が立っていた。','キチノスケ|イチゾウ！','イチゾウ|……来たか、ハヤト。先生まで。','イチゾウ|大王は約束した。珠を渡せば、灰を止めると。','イチゾウ|鹿児島の人は、何百年も灰に苦しんできた。おいが終わらせる。それの何が悪か！','灰の大王の声|ククク……愚かな子よ。','灰の大王の声|珠の力さえあれば、約束など要らぬ。おまえの体ごと、いただこう！','イチゾウ|な……う、うあああああっ！','黒い灰が、イチゾウを呑みこんでいく――！']);
+    const c=await choose('イチゾウを 止める？',[{t:'⚔ たたかう'},{t:'いったん下がる'}]);if(c){back();return;}
+    const r=await battle([{...BOSS.ichizo}],{boss:'ichizo',onHalf:async({tap})=>{await tap('イチゾウ「ハヤト……おいを……止めてくれ……！」');}});
+    if(r==='lose'){await defeat();return;}
+    S.f.ichizoFought=1;
+    BGM.lock('sad');
+    await say(['イチゾウの体から、灰が抜けていく。','灰の大王の声|役立たずめ。ならば、まとめて灰になれ！','黒い炎が、倒れたイチゾウにおそいかかる――！','キチノスケ|させんど！！','キチノスケは、イチゾウをかばって炎を受けた……。','イチゾウ|先生！！ なんで……なんで、おいなんかを……！','キチノスケ|……言うたじゃろう。まちごうた友を……見捨てんのが……薩摩の男じゃ……','キチノスケ|ハヤト……イチゾウ……二人で、行け……','キチノスケは、静かに目を閉じた。']);
+    removeMember('kichi');delete S.stash.kichi;
+    await say(['イチゾウ|……ハヤト。すまんかった。','イチゾウ|おいは、近道ばかり探しちょった。斉彬公も、篤姫さまも、退き口の兵たちも……みんな、自分の足で、一歩ずつ進んじょったのに。','イチゾウ|もう一度だけ、おいを仲間と呼んでくれっか？']);
+    while(true){const i=await choose('イチゾウを 仲間に むかえる？',[{t:'はい'},{t:'いいえ'}]);if(i===0)break;await say('イチゾウ|……そげん言わんでくいやい。たのむ。');}
+    BGM.unlock();S.f.reunite=1;addMember('ichizo',hero().lv);await joinMsg('ichizo');
+    await say(['イチゾウの手から、4つの珠がハヤトにわたされた。','5つの十字の珠が、ひとつの光になる！','オカツ|……キチノスケ先生の分まで。','トキ|いっちょ、やったろうや！']);
+  }
+  await say(['火口の底から、巨大な影がせり上がる。','灰の大王|5つの珠がそろったか……ならば、その光ごと飲みこんでやろう！']);
+  const r=await battle([{...BOSS.final}],{boss:'final',onHalf:async({tap,R,setBuff})=>{
+    await tap('……ハ……ヤ……ト……？');
+    await tap('大王の胸の奥から、なつかしい声がひびく。<br>ハヤトは、その声を知っていた。');
+    await tap('隼之助「ハヤト……今だ！ 珠の光を、大王の胸に！」');
+    alive().forEach(m=>{const s=mst(m);m.hp=s.mhp;m.mp=Math.min(s.mmp,m.mp+20);});setBuff(1.5);R();
+    await tap('5つの珠が かがやいた！<br>みんなの キズが いえ、力が みなぎった！');
+  }});
+  if(r==='lose'){await defeat();return;}
+  await ending();
+}
+async function ending(){
+  BGM.lock('ending');
+  await say(['灰の大王の体が、光の中でくずれていく。','その中から、ひとりの男の姿が浮かびあがった。'],null,{dark:1});
+  await showCard('haya','……父上！');
+  await say(['隼之助|……ハヤト。大きくなったな。','隼之助|10年前、わしは大王を封じきれず、自分の魂でふたをするしかなかった。','隼之助|じゃっどん、もう大丈夫じゃ。5つの珠と、おまえたちの心があれば。','隼之助|わしは、このまま火の山の奥で眠ろう。それが、わしの役目じゃ。','ハヤトは、何も言えなかった。ただ、父の目を見つめていた。','隼之助|ハヤト。母さんを、頼んだぞ。','隼之助|……今度こそ、ちゃんと言えたな。','光は、ゆっくりと火口の奥へ消えていった。'],null,{dark:1});
+  await say(['それから――','城下では、イチゾウが集成館の古い記録を学び、新しい町づくりを始めた。','オカツは今和泉に帰り、傷ついた人々のために祈り続けている。','トキは父と並んで、種子島の鍛冶場で鉄を打っている。','そして、キチノスケは――','？？？|ほれ、もっと腰を入れんか！ 初太刀に、すべてをかけるんじゃ！','傷あとの残る体で、今日も郷中の子どもたちに剣を教えている。','鹿児島には、今日も桜島の灰が降る。','それでも人々は、この火の山とともに生きていく。'],null,{dark:1});
+  if(S.f.mDone)await say(['そして、遠い未来――','天文館の古い本屋で、ひとりの少女が本をひらいていた。','やぶれていたはずの最後のページに、文字が浮かびあがっている。','「十字の珠を持つ若者たち、灰の大王を鎮め、火の山とともに生きる道を選べり」','ミライ|……やったね、お兄ちゃんたち。'],null,{dark:1});
+  await say('――　薩摩クエスト　完　――',null,{dark:1});
+  BGM.unlock();S.f.won=1;const p=P('kagoshima');warpField(p.x,p.y);S.party.forEach(m=>{const s=mst(m);m.hp=s.mhp;m.mp=s.mmp;});save();
+  await choose('おわり',[{t:'旅を続ける'}],`旅の手帳 ${Object.keys(S.dex).length}/${DEXN}<br>まだ書かれていない項目をさがしてみよう。`);
+}
+
+/* ================= 寄り道の章・離島 ================= */
+
+Object.assign(DG,{
+ s_izumi:{n:'出水の荒れ麓屋敷',fl:2,sz:13,tier:2.4,reg:'hokusatsu',wall:'#4a3b2e',floor:'#8f7c62',tr:'gasuri',side:'izumi'},
+ s_chiran:{n:'知覧の古井戸',fl:2,sz:13,tier:2.8,reg:'nansatsu',wall:'#2f3f3a',floor:'#6c7f76',tr:'imaizumiNaginata',side:'chiran'},
+ s_bonotsu:{n:'坊津の船隠し洞',fl:3,sz:15,tier:4.2,reg:'nansatsu',wall:'#2a3a52',floor:'#5f6f86',tr:'kurourushi',side:'bonotsu'},
+ s_koshiki:{n:'鹿の子断崖の洞',fl:3,sz:15,tier:4.6,reg:'koshiki',wall:'#3d3328',floor:'#8a7a66',tr:'hansharoTsue',side:'koshiki'},
+ s_makura:{n:'立神岩の海蝕洞',fl:3,sz:15,tier:5.2,reg:'nansatsu',wall:'#24384a',floor:'#6b8090',tr:'kairyou',side:'makura'},
+ s_uchi:{n:'内之浦の古い発射場',fl:3,sz:17,tier:7.2,reg:'osumi',wall:'#3e4450',floor:'#8a8f98',tr:'suzuTsue',side:'uchi'},
+});
+Object.assign(BOSS,{
+ s_izumi:{n:'灰ガラスの頭領',e:'🐦',mi:'haigarasu',tint:'brightness(.75) contrast(1.4) drop-shadow(0 0 14px #c8333a)',hp:230,atk:28,def:12,agi:16,exp:380,gold:260,sp:'灰の羽吹雪'},
+ s_chiran:{n:'ガラッパ大将',e:'🐸',mi:'garappa',tint:'hue-rotate(70deg) saturate(1.5) drop-shadow(0 0 12px #4fd1c5)',hp:280,atk:31,def:15,agi:10,exp:450,gold:300,sp:'井戸水大砲'},
+ s_bonotsu:{n:'亡霊船長',e:'👻',mi:'borei',tint:'hue-rotate(40deg) saturate(1.6) drop-shadow(0 0 16px #7aa7ff)',hp:500,atk:44,def:22,agi:14,exp:850,gold:520,sp:'幽霊船の砲火'},
+ s_koshiki:{n:'面を奪った灰の鬼',e:'👹',mi:'oni',tint:'sepia(.5) hue-rotate(-30deg) saturate(1.8) drop-shadow(0 0 14px #ff7a2a)',hp:560,atk:48,def:26,agi:12,exp:1000,gold:560,sp:'断崖落とし'},
+ s_makura:{n:'立神岩の大ウナギ',e:'🐟',mi:'unagi',tint:'hue-rotate(-30deg) saturate(1.7) brightness(.85) drop-shadow(0 0 14px #2ad1ff)',hp:640,atk:52,def:30,agi:12,exp:1150,gold:650,sp:'大渦巻き'},
+ s_uchi:{n:'暴走ロケット',e:'🚀',mi:'rocket',tint:'hue-rotate(190deg) saturate(1.3) drop-shadow(0 0 16px #ffb02a)',hp:950,atk:64,def:36,agi:20,exp:2000,gold:900,sp:'噴射ブースト'},
+});
+Object.assign(EQ,{
+ tsuruhaori:{n:'鶴羽の羽織',k:'a',v:18,p:0,who:['*'],d:'ツルの羽のように軽い羽織。出水には毎年1万羽をこえるツルが渡ってくる。'},
+ tokoshakujo:{n:'唐渡りの錫杖',k:'w',v:27,p:0,who:['okatsu'],d:'坊津の古い船に残されていた錫杖。'},
+ toshidonMen:{n:'トシドンの鉢金',k:'a',v:24,p:0,who:['*'],d:'甑島の来訪神トシドンにちなんだ鉢金。子どもを見守る力が宿るという。'},
+ osumiJu:{n:'おおすみの星銃',k:'w',v:42,p:0,who:['toki'],d:'日本初の人工衛星「おおすみ」にちなんで名づけられた銃。'},
+});
+ITEMS.honkare={n:'本枯節',p:0,mp:999,t:'one',d:'半年かけて仕上げる枕崎のかつお節。MPを全回復'};
+Object.assign(SHOPS,{
+ bonotsu:{it:['karukan','tonkatsu','cha','omamori','tomoshibi'],eq:['kurourushi','imaizumiNaginata']},
+ koshiki:{it:['tonkatsu','cha','omamori','tomoshibi'],eq:['jigenTachi','kurourushi']},
+ uchinoura:{it:['tonkatsu','cha','omamori','shirokuma','tomoshibi'],eq:['tsumugi','yaitaJu']},
+ tokunoshima:{it:['tonkatsu','cha','omamori','shirokuma','tomoshibi'],eq:['tsumugi']},
+ yoron:{it:['tonkatsu','cha','shirokuma','tomoshibi'],eq:[]},
+});
+INNS.push('bonotsu','koshiki','uchinoura','tokunoshima','erabu','yoron');
+FERRY_EXTRA=[{id:'koshiki',n:'甑島（里）',ok:()=>S.seals.nansatsu},{id:'tokunoshima',n:'徳之島（亀徳）',ok:()=>S.f.betray},{id:'erabu',n:'沖永良部島（和泊）',ok:()=>S.f.betray},{id:'yoron',n:'与論島（茶花）',ok:()=>S.f.betray}];
+const PORTMSG2={koshiki:'甑島に着いた。断崖の続く、細長い島々だ。',tokunoshima:'徳之島に着いた。どこからか「ワイド！ワイド！」という声が聞こえる。',erabu:'沖永良部島に着いた。白いサンゴの石垣が続いている。',yoron:'与論島に着いた。海が、信じられないほど青い。'};
+
+Object.assign(TOWNS,{
+ bonotsu:{d:'薩摩半島の西南の港町。深い入り江に、昔から船が行き来した。',people:()=>[
+  person('港の古老',['坊津は、むかし「日本三津」のひとつに数えられた港じゃ。博多津・安濃津と並ぶ大きな港じゃったんよ。','唐の国へ渡る船も、ここから出たと伝えられちょる。'],'bonotsu'),
+  person('魚屋のおばちゃん',['鹿児島の海といえばキビナゴよ。銀色の帯がきれいな小魚で、刺身を酢味噌で食べるとよ。','花のように皿に並べるのが鹿児島流じゃっど。'],'kibinago'),
+ ]},
+ uchinoura:{d:'大隅半島の東の海べの町。山の上にロケットの発射場がある。',people:()=>[
+  person('観測所の職員',['ここ内之浦の発射場からは、小惑星探査機「はやぶさ」も打ち上げられました。','はやぶさは2010年、小惑星のかけらを持って地球に帰ってきたんですよ。'],'uchinoura'),
+ ]},
+ koshiki:{d:'薩摩半島の西の海にうかぶ甑島。断崖と入り江の島。',people:()=>[
+  {n:'船頭のゲンジ',talk:ferry},
+  person('島の漁師',['甑島へは、本土の川内や串木野の港から船が出ちょる。','西側には、何千万年もの地層がむき出しになった断崖が続いちょる。「鹿の子断崖」もそのひとつよ。'],'koshikiGeo'),
+  person('化石好きのおじさん',['甑島では、恐竜の化石が見つかっちょる。','大昔、この島のあたりにも恐竜が歩いちょったんじゃ。'],'kyoryu'),
+ ]},
+ tokunoshima:{d:'奄美群島の島。闘牛と長寿の島として知られる。',people:()=>[
+  {n:'船頭のゲンジ',talk:ferry},
+  person('闘牛の牛主',['徳之島は闘牛がさかんな島じゃ。牛と牛が角をつきあわせて力くらべをする。','応援のかけ声は「ワイド！ワイド！」。島じゅうが熱くなるとよ。'],'togyu'),
+  person('森のガイド',['徳之島も、2021年に奄美大島などといっしょに世界自然遺産になった。','アマミノクロウサギは、奄美大島と徳之島だけにすんじょる。'],'amamiWH'),
+ ]},
+ erabu:{d:'奄美群島の島。サンゴ礁が隆起してできた、鍾乳洞の多い島。',people:()=>[
+  {n:'船頭のゲンジ',talk:ferry},
+  person('洞窟ガイド',['沖永良部島は、サンゴ礁が持ちあがってできた島。','雨水が石灰岩を溶かして、島の地下には大きな鍾乳洞がたくさんあるんじゃ。'],'erabuCave'),
+  person('花畑のおばあ',['この島は、えらぶゆりの花の産地よ。','白くて香りのよか花じゃ。昔は球根を海の向こうの国へも送っちょったとよ。'],'erabuYuri'),
+ ]},
+ yoron:{d:'鹿児島県のいちばん南の島。まわりをサンゴ礁の海にかこまれている。',people:()=>[
+  {n:'船頭のゲンジ',talk:ferry},
+  person('浜の案内人',['与論島は鹿児島県の最南端。すぐ南は、もう沖縄じゃ。','潮が引いたときだけ沖にあらわれる白い砂浜「百合ヶ浜」は、島の名所よ。'],'yoron'),
+  person('島の青年',['与論では、客人をもてなす「与論献奉（よろんけんぽう）」という、杯をまわす風習があるんじゃ。','人と人をつなぐ、島のあいさつのようなもんよ。'],'kenpo'),
+ ]},
+});
+TOWNS.erabu.ev=async()=>{if(S.f.erabuMem)return;S.f.erabuMem=1;
+  await say(['和泊の町はずれに、小さな牢の跡がある。','キチノスケ|……ここは、西郷どんが閉じこめられた場所じゃ。','その言葉とともに、古い記憶が流れこんでくる――'].filter(l=>!l.startsWith('キチノスケ')||S.party.some(m=>m.id==='kichi')));
+  await memory('文久2年（1862年）沖永良部島・和泊',['奄美大島から戻った西郷は、藩主の父・島津久光の怒りを買い、ふたたび島へ送られた。','今度は沖永良部島。雨風が吹きこむ、粗末な牢の中だった。','やせおとろえていく西郷を見かねて、島の役人・土持政照は、雨風をしのげる座敷牢をつくった。','西郷は牢の中で書物を読み、島の子どもたちに学問を教えた。','約1年半後、西郷はゆるされて鹿児島へもどり、やがて明治維新の中心に立つ。']);
+  addDex('erabuSaigo');};
+
+const SIDE={
+ izumi:{n:'ツルの帰る空',town:'izumi',who:'見守り人の孫・ミツ',need:()=>S.f.lord,hint:'出水の町',
+  lock:['ミツ|旅の人？ ……今はちょっと、話す気分じゃなかと。'],
+  offer:['ミツ|……今年は、ツルが一羽も来んと。','ミツ|灰ガラスの群れが、ツルのねぐらの田んぼを荒らして、北の古い麓屋敷に巣を作っちょる。','ミツ|じいちゃんは毎年、ツルの数を数えるのが生きがいなんよ。今年は寝込んだまま、空ばっかり見ちょる……','ミツ|お願い。灰ガラスの頭領を追い払って！'],
+  acc:['ミツ|麓屋敷は、町の東の山すそじゃ。気をつけて。'],
+  pre:['屋敷の奥の大広間。灰ガラスたちが、ぎゃあぎゃあと騒いでいる。','ひときわ大きな影が、はりの上から舞いおりた！'],
+  post:async()=>{await say(['灰ガラスの頭領は、灰をまき散らしながら山のむこうへ逃げていった。','屋敷の奥に、古い文書が落ちている。手にとると――']);
+    await memory('江戸時代　出水麓',['薩摩藩は領内のあちこちに「外城（とじょう）」とよばれる武士の集落をおいた。その中心を「麓（ふもと）」という。','出水の麓は、北の肥後との国境を守る、とくに大切な外城だった。','郷士たちは、ふだんは田畑を耕し、いざというときは刀をとって国を守った。','武士の町が、そのまま村の暮らしと結びついていた。それが薩摩の外城のしくみである。']);addDex('fumoto');},
+  clear:async()=>{await say(['ミツ|……あ！ 見て！','西の空から、白と黒の大きな鳥たちが、列をなして舞いおりてくる。','ミツのじいちゃん|……ナベヅルじゃ。マナヅルもおる……','ミツのじいちゃん|ツルはな、毎年同じ場所に帰ってくる。ここが安心できる場所じゃと、覚えちょるんじゃ。','ミツのじいちゃん|わしらが冬の田んぼに水を張って、ねぐらを守ってきたのも、そのためよ。','ミツ|じいちゃん！ 起きられたと！？','ミツのじいちゃん|ツルの声を聞いたら、寝ちょられんわい。','ミツのじいちゃん|旅の人、これを持っていきなされ。']);addDex('tsuru');await giveEq('tsuruhaori');},
+  done:['ミツ|じいちゃん、今年は1万羽こえるまで数えるっち張り切っちょるよ！']},
+ chiran:{n:'借景の庭',town:'chiran',who:'庭師のゲン爺',need:()=>S.f.lord,hint:'知覧の町',
+  lock:['庭師|……ふう。'],
+  offer:['庭師|わしは、この武家屋敷の庭を守る庭師じゃ。','庭師|知覧の庭はな、遠くの母ヶ岳を庭の景色の一部として取りこむ「借景」でできちょる。','庭師|ところが、庭の要の「守り石」を、ガラッパの大将に持っていかれた。町はずれの古井戸の底じゃ。','庭師|石がなければ、庭は庭でなくなる。取り返してくれんか。'],
+  acc:['庭師|古井戸は、町の東の外れじゃ。'],
+  pre:['井戸の底の地下水路。苔むした大きな石の上で、ひときわ大きなガラッパが腕を組んでいる！','ガラッパ大将|この石はおいのもんじゃ！ ひなたぼっこにちょうどよかでな！'],
+  post:async()=>{await say(['ガラッパ大将|ま、まいった……石は返す。','ガラッパ大将|じゃっどん、井戸の水が灰で濁って、居場所がなかったんじゃ……','守り石を 手に入れた！']);},
+  clear:async()=>{await say(['庭師|おお、守り石じゃ！','庭師は石を庭のまん中にすえ、しばらく黙って眺めていた。','庭師|見てみい。石と刈り込みのむこうに、母ヶ岳がぴたりとおさまる。']);
+    await memory('江戸時代の中ごろ　知覧',['知覧の麓では、武士たちが屋敷ごとに庭をつくった。','大きな刈り込みで山や雲をあらわし、石で滝や島を見立てる。','そして遠くの母ヶ岳を、庭の景色として借りる。これを「借景」という。','いま残る7つの庭園は、国の名勝に指定されている。']);addDex('teien');
+    await say(['庭師|……ガラッパの井戸も、わしがきれいにしちょこう。あいつにも、ひなたぼっこの場所は要るでな。','庭師|礼じゃ。知覧の一番茶と、わずかじゃが路銀を受け取ってくれ。','知覧茶×5と 400文を 受け取った！']);S.items.cha=(S.items.cha||0)+5;S.gold+=400;},
+  done:['庭師|庭は生きもんじゃ。毎日手を入れんと、すぐに荒れる。人の心も同じよ。']},
+ bonotsu:{n:'海の道の亡霊',town:'bonotsu',who:'網元の娘・ナギ',need:()=>S.seals.nansatsu,hint:'薩摩半島の西南・坊津',
+  lock:['ナギ|夜の入り江には近づかんほうがよかよ。……もっと強か人やったら、頼めるんやけど。'],
+  offer:['ナギ|……夜になると、入り江に青か火が浮かぶとよ。','ナギ|岬の洞窟から、古か鉄砲を持った亡霊の船長が出てきて、漁に出る船を追い返すと。','ナギ|父ちゃんたち、もう何日も海に出られん。','ナギ|でも……あの亡霊、なんだか泣いちょるように見えるとよ。'],
+  acc:['ナギ|船隠しの洞窟は、町の北の岬じゃ。'],
+  pre:['洞窟の奥。朽ちかけた古い船が、岩に乗りあげている。','亡霊船長|……帰れ。この海は、渡ってはならぬ……','亡霊船長|わしの船は、ついに国へ帰れなんだ……！'],
+  post:async()=>{await say(['亡霊船長の姿が、少しずつ薄れていく。','亡霊船長|……海を渡ろうとして、渡れなかった者は大勢おる。','亡霊船長|じゃが、渡りきった者もおった。目の光を失っても、なお海をこえた僧が……','船の中に、古い経文の巻物が残されていた。手にとると――']);
+    await memory('天平勝宝5年（753年）坊津・秋目',['唐の高僧・鑑真は、日本に仏教の正しい教えを伝えるため、海を渡ろうとした。','嵐、難破、出航の禁止。5度の失敗を重ね、そのあいだに鑑真は目の光を失った。','それでも、鑑真はあきらめなかった。','6度目の航海。船は、薩摩の秋目の浦にたどり着いた。','鑑真はのちに奈良に唐招提寺をひらき、日本の仏教に大きな足あとを残した。']);addDex('ganjin');},
+  clear:async()=>{await say(['ナギ|入り江の青か火が、消えたと！','ナギ|父ちゃんたち、朝いちばんで船を出したとよ！','ナギ|……あの船長さんも、やっと休めたんかな。','ナギ|これ、船の中で見つけた杖。うちらが持っちょるより、旅の役に立つと思う。']);await giveEq('tokoshakujo');},
+  done:['ナギ|今日はキビナゴがいっぱい獲れたとよ！']},
+ koshiki:{n:'トシドンの面',town:'koshiki',who:'島の子ども・タイチ',need:()=>S.seals.nansatsu,hint:'甑島（船で）',
+  lock:['タイチ|……'],
+  offer:['タイチ|兄ちゃんたち、トシドンって知っちょる？','タイチ|大晦日の夜に、天から首のない馬に乗っておりてくる神さまなんだ。こわか面をつけて、子どもをしかって、それからほめて、歳餅をくれるんだ。','タイチ|でも……そのトシドンの面を、灰の鬼が盗んで、鹿の子断崖の洞窟に持っていったんだ。','タイチ|面がないと、今年はトシドンが来られん。ぼく、ちゃんと一年いい子にしてたのに……'],
+  acc:['タイチ|断崖の洞窟は、島の南のはしだよ！'],
+  pre:['断崖の洞窟の奥。灰の鬼が、トシドンの面をかぶって大笑いしている。','灰の鬼|ガハハ！ この面をかぶれば、おいがこの島の神さまじゃ！'],
+  post:async()=>{await say(['灰の鬼|い、いててて……面がかってにしめつけてくる……！','灰の鬼は面を放り出して、海へ逃げていった。','トシドンの面を 取りもどした！']);},
+  clear:async()=>{await say(['タイチ|トシドンの面だ！ ありがとう！','島のおじい|トシドンは、子どもの悪かところをしかって、よかところをほめる神さまじゃ。','島のおじい|しかられた子も、最後は歳餅をもらって、一つ大きゅうなる。','島のおじい|この行事は、2009年にユネスコの無形文化遺産にもなったんじゃよ。','タイチ|今年は、ぼくもほめてもらえるかな。','島のおじい|旅の人、これは島からの礼じゃ。']);addDex('toshidon');await giveEq('toshidonMen');},
+  done:['タイチ|大晦日が楽しみ！ ちょっとこわいけど！']},
+ makura:{n:'カツオ船の帰り道',town:'makurazaki',who:'漁師のおかみ',need:()=>S.seals.kirishima,hint:'枕崎の町',
+  lock:['漁師のおかみ|……うちの人、まだ戻らんと。強か人が来てくれたらねえ……'],
+  offer:['漁師のおかみ|うちの人が、カツオ船で出たきり戻らんと……','漁師のおかみ|立神岩の近くで、でっかい影に船をひっくり返されたって、仲間が言うちょった。','漁師のおかみ|岩の下の海蝕洞に、うちの人が流れついちょるかもしれん。お願い、見てきて！'],
+  acc:['漁師のおかみ|海蝕洞は、町の東の海べりじゃ。'],
+  pre:['海蝕洞の奥。岩の上に、ずぶぬれの漁師がうずくまっている！','漁師|く、来るな！ あいつが……！','水しぶきを上げて、巨大なウナギが姿をあらわした！'],
+  post:async()=>{await say(['大ウナギは、ゆっくりと沖へ帰っていった。','漁師|た、助かった……。あんたら、命の恩人じゃ。','漁師を 町まで送りとどけた。']);},
+  clear:async()=>{await say(['漁師のおかみ|あんた！！','漁師|すまんかった。心配かけたな。','漁師|カツオは一本釣りじゃ。一匹ずつ、竿で釣りあげる。','漁師|魚を傷つけんし、獲りすぎん。昔からの、海とのつきあい方よ。','漁師のおかみ|これ、うちで半年かけて仕上げた本枯節。旅の力にしてくいやんせ。','本枯節×3と 600文を 受け取った！']);addDex('ipponzuri');S.items.honkare=(S.items.honkare||0)+3;S.gold+=600;},
+  done:['漁師のおかみ|うちの人、今日も元気に海へ出ちょるよ。']},
+ uchi:{n:'星へ届け',town:'uchinoura',who:'宇宙好きの少年・ソラ',need:()=>S.seals.tane,hint:'大隅半島の東・内之浦',
+  lock:['ソラ|山の上の発射場、今は危ないんだって。……強い人が来てくれたらなあ。'],
+  offer:['ソラ|お兄ちゃんたち、ロケット好き？','ソラ|山の上の古い発射場で、灰に取りつかれたロケットが暴れてて、観測所の人たちが近づけないんだ。','ソラ|あのロケット、ぼくが毎日見に行ってた、展示用の古いロケットなんだ……','ソラ|お願い、止めて。こわさないで、止めてあげて！'],
+  acc:['ソラ|発射場は、町のすぐ北の山の上だよ！'],
+  pre:['発射台のまわりに、火花が散っている。','古いロケットが、灰の炎を吹きながらこちらをにらんだ！','暴走ロケット|ハッシャ……ハッシャ……トベナイ……！'],
+  post:async()=>{await say(['ロケットは静かになり、発射台にもたれかかった。','その胴体に、かすれた文字が見える。「L-4S」――','ロケットにふれると、古い記憶が流れこんできた――']);
+    await memory('1970年2月11日　内之浦',['大隅半島の内之浦。山を切りひらいた発射場に、小さなロケットが立っていた。','日本はまだ、人工衛星を打ち上げたことがなかった。','1回目、失敗。2回目、失敗。3回目、4回目も――','それでも技術者たちは原因を調べ、直し、また挑んだ。','そして5回目。ロケットは空を駆けのぼり、日本初の人工衛星が地球をまわりはじめた。','衛星の名は「おおすみ」。打ち上げた大隅半島から名づけられた。']);addDex('osumiSat');
+    if(S.party.some(m=>m.id==='toki'))await say('トキ|失敗しても、何回でも……。鍛冶と同じじゃ！');},
+  clear:async()=>{await say(['ソラ|ロケット、こわさないでくれたんだね！','ソラ|ぼく、大きくなったらロケットをつくる人になる。失敗しても、5回でも10回でもやるんだ！','ソラ|これ、観測所の人がくれたの。お姉ちゃんの鉄砲に合うかもって。']);await giveEq('osumiJu');},
+  done:['ソラ|はやぶさも、ここから飛んでいったんだよ。小惑星まで行って、帰ってきたんだ！']},
+};
+const SIDEDG={izumi:'s_izumi',chiran:'s_chiran',bonotsu:'s_bonotsu',koshiki:'s_koshiki',makura:'s_makura',uchi:'s_uchi'};
+async function giveEq(k){S.bag=S.bag||{};await say(`<b>${EQ[k].n}</b>を 受け取った！<br><small>${EQ[k].d}</small>`);await equipNew(k);}
+function questPerson(id){const q=SIDE[id];return{n:'❗ '+q.who,talk:async()=>{
+  S.q=S.q||{};const st=S.q[id]||0;
+  if(!st){if(!q.need())return say(q.lock);await say(q.offer);
+    const c=await choose('頼みを 引き受ける？',[{t:'引き受ける'},{t:'今はやめておく'}]);
+    if(c===0){S.q[id]=1;toast(`寄り道帳に「${q.n}」`);await say(q.acc);}return;}
+  if(st===1)return say(q.acc);
+  if(st===2){await q.clear();S.q[id]=3;toast(`寄り道「${q.n}」完了！`);return;}
+  await say(q.done);}};}
+for(const [id,q] of Object.entries(SIDE)){const o=TOWNS[q.town].people;TOWNS[q.town].people=()=>[questPerson(id),...o()];}
+async function sideBoss(id,back){
+  const qid=DG[id].side,q=SIDE[qid];S.q=S.q||{};
+  if((S.q[qid]||0)>=2){await say('主がいた場所には、静かな風だけが吹いている。');return;}
+  await say(q.pre);
+  const c=await choose(`${BOSS[id].n}と 戦う？`,[{t:'⚔ たたかう'},{t:'いったん下がる'}]);if(c){back();return;}
+  const r=await battle([{...BOSS[id]}],{boss:id});
+  if(r==='lose'){await defeat();return;}
+  S.q[qid]=2;await q.post();
+  const p=P(id);warpField(p.x,p.y);draw();
+  await say(`（${q.who}のところへ もどろう）`);
+}
+async function sideBook(){
+  S.q=S.q||{};const L=['','依頼を受けた','主をたおした（報告しよう）','完了'];
+  const html=Object.entries(SIDE).map(([id,q])=>{const st=S.q[id]||0;return`<div style="margin-bottom:8px"><b style="color:var(--gold);font-weight:400">${st?q.n:'？？？'}</b><br><small>${st?L[st]+'　／　'+q.who:'どこかで困っている人がいる…（'+q.hint+'）'}</small></div>`;}).join('');
+  const n=Object.values(S.q).filter(v=>v>=3).length;
+  await choose(`寄り道帳 ${n}/${Object.keys(SIDE).length}`,[{t:'もどる'}],html);
+}
+
+/* ================= 現代編 ================= */
+TN.glitch='hue-rotate(160deg) saturate(2) contrast(1.25) drop-shadow(2px 0 0 #ff2aa8) drop-shadow(-2px 0 0 #2ae5ff)';
+TN.neon='sepia(1) saturate(5) hue-rotate(140deg) brightness(1.1) drop-shadow(0 0 10px #2ae5ff)';
+MON.modern=[VAR('haidamari',{n:'ノイズ灰だまり',tint:TN.glitch,m:[1.1,1,1]}),VAR('garappa',{n:'ネオンガラッパ',tint:TN.neon,m:[1,1.15,1]}),
+ VAR('tengu',{n:'時まよい天狗',tint:TN.glitch,m:[1.1,1.1,1.1]}),VAR('ashigaru',{n:'時さまよい足軽',tint:TN.steel,m:[1.1,1,1.5]}),VAR('onibi',{n:'ノイズ鬼火',tint:TN.glitch,m:[.9,1.2,.9],sp:1})];
+TIER.modern=6.5;RNAME.modern='（令和）';
+Object.assign(DG,{
+ m_shiroyama:{n:'城山・時の裂け目',fl:2,sz:15,tier:6.2,reg:'modern',wall:'#2b3a35',floor:'#6c8478',tr:'tsumugi',modern:'mq1'},
+ m_sakura:{n:'桜島・湯之平の裂け目',fl:3,sz:15,tier:6.6,reg:'modern',wall:'#3a2a26',floor:'#7a6a60',tr:'yaitaJu',modern:'mq2'},
+ m_launch:{n:'発射場ちかくの裂け目',fl:3,sz:17,tier:7,reg:'modern',wall:'#353b4d',floor:'#8a90a6',tr:'gajumaru',modern:'mq3'},
+});
+Object.assign(BOSS,{
+ m_shiroyama:{n:'時喰いの大ガラス',e:'🐦',mi:'haigarasu',tint:TN.glitch,hp:800,atk:56,def:30,agi:18,exp:1500,gold:600,sp:'時の羽ばたき'},
+ m_sakura:{n:'灰の時守',e:'🪨',mi:'golem',tint:`sepia(1) saturate(3) hue-rotate(-30deg) ${TN.glitch.split(') ').slice(-2).join(') ')}`,hp:950,atk:60,def:40,agi:10,exp:1800,gold:700,sp:'降灰の嵐'},
+ m_launch:{n:'暴走ロケット・オメガ',e:'🚀',mi:'rocket',tint:TN.glitch,hp:1050,atk:64,def:34,agi:22,exp:2100,gold:800,sp:'オメガ噴射'},
+});
+ITEMS.kokkai={n:'克灰袋',p:0,t:'key',d:'未来の鹿児島で、ミライからもらった黄色い袋。灰を集めて出すための袋。'};
+Object.assign(DEX,{
+ shinkansen:['地理','九州新幹線','2011年に博多〜鹿児島中央が全線開業した新幹線。鹿児島中央駅が終点。'],
+ saigoZo:['歴史','西郷隆盛銅像','1937年、鹿児島市の城山のふもとに建てられた、軍服姿の大きな銅像。'],
+ okuboZo:['歴史','大久保利通銅像','1979年に鹿児島市に建てられた。西郷像より40年以上あとで、西南戦争の記憶から複雑な思いがあったともいわれる。'],
+ shiroyama:['地理','城山展望台','鹿児島市の中心にある小高い山。展望台から錦江湾と桜島が一望できる。西郷隆盛が最期をむかえた地でもある。'],
+ kouhai:['地理','降灰予報と桜島の風','鹿児島では、桜島の灰がどこに降るかを知らせる降灰予報が出され、風向きが毎日の暮らしに大切な情報になっている。'],
+ geopark:['地理','桜島・錦江湾ジオパーク','火山がつくった大地と、そこに生きる人々の暮らしを学べる地域として、日本ジオパークに認定されている。'],
+ bousai:['歴史','桜島の防災訓練','大正噴火の教訓から、桜島では毎年、島をあげた大きな火山防災訓練が行われている。'],
+ launchDay:['地理','ロケット打ち上げの日','種子島からは人工衛星や探査機を積んだロケットが打ち上げられ、打ち上げの日には見学に多くの人が集まる。'],
+});
+PLACES.push(
+ {id:'m_tenmonkan',x:20,y:19,n:'天文館（令和）',k:'city',era:'modern'},
+ {id:'m_chuo',x:19,y:21,n:'鹿児島中央駅',k:'city',era:'modern'},
+ {id:'m_port',x:21,y:21,n:'鹿児島港（令和）',k:'port',era:'modern'},
+ {id:'m_shiroyama',x:19,y:18,n:'城山・時の裂け目',k:'cave',era:'modern'},
+ {id:'m_sakurajima',x:25,y:22,n:'桜島港（令和）',k:'city',era:'modern'},
+ {id:'m_sakura',x:26,y:23,n:'桜島・湯之平の裂け目',k:'cave',era:'modern'},
+ {id:'m_tane',x:57,y:41,n:'西之表港（令和）',k:'port',era:'modern'},
+ {id:'m_space',x:58,y:51,n:'種子島宇宙センター（令和）',k:'rocket',era:'modern'},
+ {id:'m_launch',x:58,y:49,n:'発射場ちかくの裂け目',k:'cave',era:'modern'});
+[['m_shiroyama'],['m_sakura'],['m_launch']].forEach(([id])=>{const q=P(id);FIELD[q.y][q.x]=id==='m_sakura'?T.ASH:T.GRASS;});
+['m_chuo','m_tenmonkan','m_port'].forEach(id=>{const q=P(id);FIELD[q.y][q.x]=T.GRASS;});
+INNS.push('m_chuo','m_sakurajima','m_tane');
+Object.assign(SHOPS,{
+ m_chuo:{it:['tonkatsu','cha','shirokuma','omamori','tomoshibi'],eq:['tsumugi','yaitaJu','suzuTsue','yakusugi']},
+ m_sakurajima:{it:['tonkatsu','mikan','cha','omamori','tomoshibi'],eq:['yogan']},
+ m_tane:{it:['tonkatsu','cha','omamori','shirokuma','tomoshibi'],eq:['gajumaru','kairyou']},
+});
+const MPORTS=[{id:'m_port',n:'鹿児島港',ok:()=>1},{id:'m_sakurajima',n:'桜島港（桜島フェリー）',ok:()=>S.f.mq1},{id:'m_tane',n:'種子島（高速船）',ok:()=>S.f.mq2}];
+async function mFerry(){
+  const here=placeAt(S.x,S.y),L=MPORTS.filter(d=>d.id!==(here&&here.id));
+  const i=await choose('🚢 どこへ行く？',[...L.map(d=>({t:d.n,dis:!d.ok(),s:d.ok()?'':'まだ行けない'})),{t:'やめる'}],'ミライ「船ならまかせて！ 乗り場はこっちだよ」');
+  if(i>=L.length)return;
+  BGM.lock('ship');const d=P(L[i].id);warpField(d.x,d.y);draw();
+  try{await say(['汽笛が鳴り、船がすべるように動きだした。',{m_port:'鹿児島港に着いた。',m_sakurajima:'約15分で、桜島港に着いた。船の上からも火口の煙が見えた。',m_tane:'高速船で南へ。種子島の港に着いた。'}[d.id]]);}finally{BGM.unlock();}
+}
+const mi=(n,l,dex)=>person(n,l,dex);
+Object.assign(TOWNS,{
+ m_tenmonkan:{d:'アーケード街が続く、鹿児島いちばんの繁華街。近くに西郷隆盛の銅像が立つ。',people:()=>[
+  {n:(S.f.mStart&&!S.f.mDone?'❗ ':'')+'古書店の主人',talk:grandpa},
+  mi('西郷像の前の観光ガイド',['この西郷隆盛の銅像は、1937年に建てられました。','軍服姿で、台座をふくめると高さは8メートルほどもあるんですよ。'],'saigoZo'),
+  mi('白くま屋さん',['いらっしゃい！ 天文館名物の白くま、今も大人気だよ。','練乳かき氷に果物をのせて、上から見るとシロクマの顔！'],'shirokuma'),
+ ]},
+ m_chuo:{d:'九州新幹線の終点。駅ビルの上で大きな観覧車がまわっている。',people:()=>[
+  {n:'ミライ',talk:async()=>say(S.f.mq3?['ミライ|かけらが3つそろったね！ おじいちゃんの本屋さんに行こう！']:S.f.mq2?['ミライ|次は種子島だよ！ 港から高速船が出てるんだ。']:S.f.mq1?['ミライ|次は桜島！ 鹿児島港から桜島フェリーで15分だよ。']:['ミライ|城山は天文館の北だよ。遊歩道の奥に、へんなひびが入ってるって、みんなうわさしてるの。'],'ミライ')},
+  mi('駅員さん',['九州新幹線は、2011年に博多から鹿児島中央まで全線開業しました。','いまは博多まで、最速で1時間20分ほどなんですよ。'],'shinkansen'),
+  {n:'散歩中のおじさん',talk:async()=>{await say(['あの銅像は大久保利通。明治政府をささえた人物じゃ。','じゃっどん、この像が建ったのは1979年。西郷どんの像より40年以上もあとじゃった。','西南戦争で西郷どんと敵味方になったで、鹿児島では長いあいだ、複雑な気持ちで見られちょったともいわれる。'],'散歩中のおじさん');addDex('okuboZo');
+    if(S.party.some(m=>m.id==='ichizo')&&!S.f.mOkubo){S.f.mOkubo=1;await say(['イチゾウ|…………。','イチゾウは、だまって銅像を見上げていた。','イチゾウ|国のためにつくしても……ふるさとに、わかってもらえんこともあるとか。']);}}},
+ ]},
+ m_port:{d:'桜島フェリーや、離島へむかう高速船のターミナル。',people:()=>[
+  {n:'ミライ',talk:mFerry},
+  mi('フェリーの係員',['桜島フェリーは24時間運航。約15分で桜島に着きますよ。','通勤や通学で、毎日たくさんの人が乗っています。'],'ferry'),
+ ]},
+ m_sakurajima:{d:'フェリーをおりると、すぐ目の前に火の山がそびえる。',people:()=>[
+  {n:'ミライ',talk:mFerry},
+  mi('ビジターセンターの職員',['桜島と錦江湾は、日本ジオパークに認定されています。','火山がつくった大地と、そこでの人々の暮らしを、まるごと学べる場所なんです。'],'geopark'),
+  mi('防災係の人',['桜島では毎年、島をあげて大きな火山防災訓練をしています。','大正の大噴火の教えを、今も忘れないためですよ。'],'bousai'),
+  mi('自転車のお兄さん',['今日の降灰予報、見た？ 風が西向きだから、市内に灰が降るかもね。','鹿児島じゃ、天気予報といっしょに桜島の風向きをチェックするのがふつうなんだ。'],'kouhai'),
+ ]},
+ m_tane:{d:'種子島の玄関口。高速船が港に入ってくる。',people:()=>[
+  {n:'ミライ',talk:mFerry},
+  mi('港のおばちゃん',['明日はロケットの打ち上げなんよ。島じゅうがそわそわしちょっとよ。'],'launchDay'),
+ ]},
+ m_space:{d:'海に面した、白いロケット発射場。',people:()=>[
+  mi('宇宙センターの職員',S.f.mq3?['無事に打ち上がりました！ ご協力ありがとうございました。']:['明日はロケットの打ち上げ予定なのですが……','発射場の近くに、正体不明の「ひび割れ」が出現しまして。このままでは中止になるかもしれません。','北の茂みの奥です。……え、あなたたちが？'],'space'),
+ ]},
+});
+async function timeslip(){
+  await say(['その夜。宮之浦の宿で、眠りにつこうとしたとき――','ゴゴゴゴゴ……！','縄文杉の方角から、灰色の光の柱が立ちのぼった。','トキ|なんね、あれ！？','イチゾウ|珠が……4つの珠が、ふるえちょる！','灰の大王の声|……ククク。時をこえて、すべてを灰に……','足もとが裂け、灰色の渦が一行を呑みこんだ――'],null,{dark:1});
+  S.era='modern';S.pastInn=S.inn;S.inn='m_chuo';S.f.mStart=0;
+  const q=P('m_chuo');warpField(q.x,q.y);draw();
+  await say(['……','「まもなく、新幹線が 到着します」','目をあけると、そこは見たこともない場所だった。','ガラスの建物、黒くかたい道、そして白い鉄の箱が、音もなく走り去っていく。','トキ|な、な、なんねアレ！ 鉄の大蛇が走りよる！','オカツ|人がみんな、小さな光る板を見ながら歩いちょる……','イチゾウ|ここは……どこじゃ？ いや……「いつ」じゃ？']);
+  await say(['？？？|ねえ、お兄ちゃんたち。なんでそんな格好してるの？ おはら祭りはまだ先だよ？','ミライ|わたしはミライ。小学6年生。……え、ほんとに知らないの？ ここは鹿児島中央駅。今は令和の時代だよ。','イチゾウ|れいわ……？','ミライ|えっと……お兄ちゃんたちの時代から、ずっとずっとあとの鹿児島！','ハヤトは、建物のむこうに見える山を見つめた。','けむりをあげる、あの形――まちがいない。桜島だ。','ミライ|……ほんとにタイムスリップしてきたんだ。だったら、おじいちゃんに会って！ 天文館で古い本屋さんをやってるの。昔の言い伝えにくわしいんだ！']);
+  S.f.mArrive=1;
+}
+async function grandpa(){
+  if(!S.f.mStart){
+    await say(['古書店の主人|……ほう。丸に十字の珠を持った、若者たち。','古書店の主人|この本に書いてある。「灰の大王、時を裂かんとす。十字の珠を持つ者、裂け目をこえて来たる」……','古書店の主人|灰の大王が、おはんらの時代とこの時代のあいだに、裂け目をつくったんじゃ。','古書店の主人|裂け目は3つ。城山、桜島、そして種子島。そこに散らばった「時のかけら」を集めれば、帰る道がひらけるはずじゃ。','ミライ|わたしも手伝う！ 鹿児島のことなら、学校で習ってるもん！']);
+    S.f.mStart=1;toast('現代のメインクエスト開始！');return;}
+  if(S.f.mDone)return say('古書店の主人|最後のページは、おはんらが書くんじゃ。');
+  if(!S.f.mq3)return say(`古書店の主人|時のかけらは、いま ${['mq1','mq2','mq3'].filter(k=>S.f[k]).length}つ。あと少しじゃ。`);
+  await say(['古書店の主人|3つのかけらが、そろったか。見せてごらん。','3つの時のかけらが宙にうかび、ひとつに重なった。','かけらは、小さな銀色の鍵になった。','古書店の主人|それが「時の鍵」じゃ。','古書店の主人|裂け目は、灰の大王が無理やりこじあけた道。かけらが3つそろって、やっと閉じられた。','古書店の主人|この鍵は、おはんらが裂け目にのまれた「あの夜」の「あの場所」――屋久島・宮之浦の宿へ、もどる扉をひらく。','古書店の主人|心配いらん。こっちで何日すごそうと、むこうでは一晩もたっとらん。','オカツ|じゃあ……殿さまも、鹿児島のみんなも、まだ待っちょるんじゃね。','ハヤト|ああ。灰の大王は、まだたおしとらん。おいたちは、帰らんといかん。','イチゾウは、窓の外にちらつく灰を、じっと見ていた。']);
+  const c=await choose('過去へ帰る？',[{t:'帰る',s:'屋久島・宮之浦の、あの夜へもどる'},{t:'まだ残る',s:'もう少し、令和の鹿児島を見てまわる'}],'古書店の主人「鍵は、いつでも使える。心が決まったら、またおいで」');
+  if(c){await say(['古書店の主人|よかよか。この時代の鹿児島も、ゆっくり見ていきなされ。','（帰る準備ができたら、また古書店の主人に話しかけよう）']);return;}
+  await say(['ミライ|……もう、行っちゃうの？','ミライ|あのね。鹿児島の人は、何百年も桜島といっしょに生きてきたんだよ。灰が降っても、また畑を耕して、また笑って。','ミライ|だから……負けないで。お兄ちゃんたちの時代の鹿児島も、ちゃんと未来につながってるから！','ミライは、黄色い袋をハヤトの手ににぎらせた。','「克灰袋」――降った灰を集めて出すための、未来の鹿児島の袋。','ミライ|おまもり！ わたしのこと、わすれないでね。','古書店の主人|さあ、鍵を。','ハヤトが時の鍵をまわすと、本棚のあいだに光の扉があらわれた。','一行は、光の中へ足をふみだした――']);
+  S.items.kokkai=1;S.f.mDone=1;S.era='past';S.inn='miyanoura';
+  const q=P('miyanoura');warpField(q.x,q.y);draw();
+  await say(['――江戸時代・屋久島　宮之浦――','……','気がつくと、一行は宮之浦の宿の部屋にいた。','窓の外は、裂け目にのまれた「あの夜」のまま。ろうそくの火も、まだ消えていない。','トキ|もどって……きたと？','オカツ|夢……じゃなかよね？','ハヤトの手には、黄色い袋がにぎられていた。未来から持ち帰った、ただひとつのもの。','ハヤト|……ああ。夢じゃなか。','ハヤト|明日は、いよいよ大王のもとへ。今夜は、しっかり休もう。','一行は、ふとんに入った。','ただひとり、イチゾウだけが、いつまでも眠れずにいた――'],null,{dark:1});
+  toast('現代編クリア！ 過去の鹿児島へもどった');
+  await betrayal();
+}
+async function modernBoss(id,back){
+  const d=DG[id],k=d.modern;
+  if(S.f[k]){await say('裂け目は、もう閉じている。');return;}
+  const pre={
+   m_shiroyama:['城山の遊歩道の奥。空間が、ガラスのようにひび割れている。','ひびのむこうから、巨大なカラスが飛び出してきた！','時喰いの大ガラス|カァァ！ 時ヲ……喰ラウ……！'],
+   m_sakura:['湯之平の展望所。目の前に、火口からたちのぼる噴煙。','足もとの岩が、ゆっくりと立ちあがった！','灰の時守|……ナゼ、抗ウ。灰ハ、千年先モ、降リツヅケル……'],
+   m_launch:['発射台のそばの裂け目。ねじれた空間の奥で、ロケットがうなり声をあげている！','トキ|あのロケット……灰に呑まれちょる！','暴走ロケット・オメガ|ハッシャ……サセナイ……ソラヘハ……イカセナイ……！'],
+  }[id];
+  await say(pre);
+  const c=await choose(`${BOSS[id].n}と 戦う？`,[{t:'⚔ たたかう'},{t:'いったん下がる'}]);if(c){back();return;}
+  const r=await battle([{...BOSS[id]}],{boss:id});
+  if(r==='lose'){await defeat();return;}
+  S.f[k]=1;const q=P(id);warpField(q.x,q.y);draw();
+  if(id==='m_shiroyama'){await say(['時喰いの大ガラスは、光の粒になって消えた。あとに、青く光るかけらが残っている。','時のかけら（1）を 手に入れた！','ミライ|見て！ 展望台から桜島が見えるよ！','城山の展望台から、錦江湾と桜島が一望できる。','ミライ|ここ城山は、西郷隆盛が最期をむかえた場所なんだって。1877年、西南戦争の終わりに。','イチゾウ|……西郷？ 加治屋町の、あの西郷吉之助さあか？','ミライ|そう！ 天文館に、大きな銅像があるよ。','ミライ|次は桜島だね。鹿児島港からフェリーで行けるよ！']);addDex('shiroyama');}
+  if(id==='m_sakura'){await say(['時のかけら（2）を 手に入れた！','空から、細かい灰がさらさらと降ってくる。','ミライ|あ、降ってきた。……ほら、カバンに傘入れてるんだ。','ミライ|桜島は今も噴火してるの。灰が降る日は洗濯物を部屋に干すし、灰は黄色い袋に集めて出すんだよ。','イチゾウ|……何百年たっても、灰は止まらんとか。','イチゾウ|おいたちが何をしても……この国は、ずっと灰に苦しむとか。','ミライ|苦しいだけじゃないよ？ 桜島大根も小みかんも、火山の土で育つんだもん。温泉だってわくし！','イチゾウ|…………。','イチゾウは、何も言わずに火口を見つめていた。','ミライ|最後は種子島！ 港から高速船が出てるよ。']);addDex('dokabai');}
+  if(id==='m_launch'){await say(['時のかけら（3）を 手に入れた！','――翌日。','カウントダウンの声が、島じゅうにひびく。','「5、4、3、2、1……リフトオフ！」','白い煙と光を引いて、ロケットがまっすぐ空へ駆けのぼっていく。','トキ|……すごか。','トキ|鉄砲が伝わったこの島から……人は、空のむこうまで行けるようになったんじゃ。','トキ|父ちゃんにも、見せたかったなあ……！','オカツ|帰ったら、話してあげればよかとよ。','ミライ|かけらが3つそろったね！','ミライ|高速船で鹿児島港にもどって、天文館のおじいちゃんの本屋さんへ行こう！ 帰り方を知ってるはずだよ。']);addDex('launchDay');toast('時のかけら 3/3 ― 天文館の古書店へ');}
+}
+
+/* ================= コマンド ================= */
+async function menu(){
+  if(busy)return;busy=true;stopHold();
+  while(true){
+    const i=await choose('コマンド',[{t:'じゅもん'},{t:'どうぐ'},{t:'そうび'},{t:'つよさ'},{t:'旅の手帳'},{t:'寄り道帳'},{t:'地図'},{t:`効果音：${SFX.on?'ON':'OFF'}`},{t:`BGM：${BGM.on?'ON':'OFF'}`},{t:'とじる'}],`目的：${goal()}`);
+    if(i===0)await fieldSpell();
+    else if(i===1)await fieldItem();
+    else if(i===2)await equipMenu();
+    else if(i===3)await statusView();
+    else if(i===4)await dexView();
+    else if(i===5)await sideBook();
+    else if(i===6)await mapView();
+    else if(i===7){toast('効果音を '+(SFX.toggle()?'ON':'OFF')+' にしました');}
+    else if(i===8){toast('BGMを '+(BGM.toggle()?'ON':'OFF')+' にしました');}
+    else break;
+  }
+  busy=false;draw();
+}
+async function pickMember(title,filt){const c=S.party.filter(filt);if(!c.length)return null;const i=await choose(title,[...c.map(m=>{const s=mst(m);return{t:`${nm(m)}　HP ${m.hp}/${s.mhp}　MP ${m.mp}/${s.mmp}`};}),{t:'もどる'}]);return i<c.length?c[i]:null;}
+async function fieldSpell(){
+  const m=await pickMember('だれが となえる？',x=>x.hp>0&&spellsOf(x).some(k=>['heal1','healall','revive'].includes(SP[k].t)));
+  if(!m)return say('ここで使える じゅもんは ない。');
+  const ks=spellsOf(m).filter(k=>['heal1','healall','revive'].includes(SP[k].t));
+  const i=await choose(nm(m)+'の じゅもん',[...ks.map(k=>({t:`${SP[k].n}（MP${SP[k].mp}）`,s:SP[k].d,dis:m.mp<SP[k].mp})),{t:'もどる'}]);if(i>=ks.length)return;
+  const sp=SP[ks[i]];
+  if(sp.t==='heal1'){const t=await pickMember('だれに？',x=>x.hp>0);if(!t)return;m.mp-=sp.mp;t.hp=Math.min(mst(t).mhp,t.hp+sp.amt+m.lv*2);}
+  else if(sp.t==='healall'){m.mp-=sp.mp;alive().forEach(t=>t.hp=Math.min(mst(t).mhp,t.hp+sp.amt+m.lv*2));}
+  else{const t=await pickMember('だれを？',x=>x.hp<=0);if(!t)return say('たおれた仲間は いない。');m.mp-=sp.mp;t.hp=Math.round(mst(t).mhp*.6);}
+  hud();toast(sp.n+'！');
+}
+async function fieldItem(){
+  const ks=Object.keys(S.items).filter(k=>S.items[k]>0);
+  const i=await choose('どうぐ',[...ks.map(k=>({t:`${ITEMS[k].n}×${S.items[k]}`,s:ITEMS[k].d})),{t:'もどる'}]);if(i>=ks.length)return;
+  const k=ks[i],it=ITEMS[k];
+  if(it.t==='key')return say(it.d);
+  if(it.t==='escape'){if(S.map==='field')return say('ここでは つかえない。');S.items[k]--;const p=P(S.dg.id);warpField(p.x,p.y);await say('道しるべの灯が、入口への道を照らした。');return;}
+  if(it.t==='all'){S.items[k]--;alive().forEach(m=>m.hp=mst(m).mhp);hud();return toast('みんなのHPが全回復');}
+  const t=await pickMember('だれに？',x=>it.t==='revive'?x.hp<=0:x.hp>0);if(!t)return;
+  S.items[k]--;if(it.t==='revive')t.hp=Math.round(mst(t).mhp/2);else{if(it.hp)t.hp=Math.min(mst(t).mhp,t.hp+it.hp);if(it.mp)t.mp=Math.min(mst(t).mmp,t.mp+it.mp);}hud();toast(`${nm(t)}に ${it.n}を つかった`);
+}
+async function equipMenu(){
+  while(true){
+    const ms=S.party.filter(m=>!CH[m.id].ai);
+    const i=await choose('そうび',[...ms.map(m=>({t:nm(m),s:`武器：${m.w?EQ[m.w].n:'なし'}　防具：${m.a?EQ[m.a].n:'なし'}`})),{t:'もどる'}]);if(i>=ms.length)return;
+    const m=ms[i];S.bag=S.bag||{};
+    const ks=Object.keys(S.bag).filter(k=>S.bag[k]>0&&(EQ[k].who.includes('*')||EQ[k].who.includes(m.id)));
+    const cur=[m.w,m.a].filter(Boolean).map(k=>`${EQ[k].n}（+${EQ[k].v}）<br><small>${EQ[k].d}</small>`).join('<br>');
+    const j=await choose(nm(m)+'の そうび',[...ks.map(k=>({t:`${EQ[k].n}（${EQ[k].k==='w'?'こうげき':'しゅび'}+${EQ[k].v}）`,s:EQ[k].d})),{t:'もどる'}],cur+(ks.length?'':'<br>ふくろに装備できるものはない'));
+    if(j>=ks.length)continue;const k=ks[j],e=EQ[k];S.bag[k]--;if(m[e.k])S.bag[m[e.k]]=(S.bag[m[e.k]]||0)+1;m[e.k]=k;toast(`${nm(m)}は ${e.n}を 装備した`);
+  }
+}
+async function statusView(){
+  const html=S.party.map(m=>{const s=mst(m);return`<div style="margin-bottom:8px"><img class="pf" style="width:40px;height:40px" src="${face(m.id)}" alt=""><b style="color:var(--gold);font-weight:400">${nm(m)}</b>（${CH[m.id].cls}）Lv${m.lv}<br>HP ${m.hp}/${s.mhp}　MP ${m.mp}/${s.mmp}<br>こうげき ${s.atk}　しゅび ${s.def}　すばやさ ${s.agi}${CH[m.id].ai?'':`<br>次のレベルまで ${need(m.lv)-m.exp}`}</div>`;}).join('');
+  await choose('つよさ',[{t:'もどる'}],html+`十字の珠：${Object.keys(SEALN).map(k=>(S.seals[k]?'◆':'◇')+SEALN[k]).join(' ')}<br>旅の手帳 ${Object.keys(S.dex).length}/${DEXN}`);
+}
+function dexView(){return new Promise(res=>{
+  const cats=['すべて','地理','特産','歴史','文化'];let cur='すべて';
+  const r=()=>{const ids=Object.keys(DEX).filter(k=>cur==='すべて'||DEX[k][0]===cur);const got=ids.filter(k=>S.dex[k]).length;
+    show(`<div class="win box"><div class="ttl">📖 旅の手帳 ${Object.keys(S.dex).length}/${DEXN}</div>
+    <div class="tabs">${cats.map(c=>`<button class="${c===cur?'on':''}" data-c="${c}">${c}</button>`).join('')}</div>
+    <div class="sub">${cur}：${got}/${ids.length}　人と話す・時の記憶を見る・名所を訪ねると書きこまれる。城下の学者に見せるとほうびがもらえる。</div>
+    <div class="dexl">${ids.map(k=>S.dex[k]?`<div><span class="tag" style="background:${DCOL[DEX[k][0]]}">${DEX[k][0]}</span><b>${DEX[k][1]}</b><br>${DEX[k][2]}</div>`:`<div style="opacity:.45"><span class="tag" style="background:#555">${DEX[k][0]}</span>？？？</div>`).join('')}</div>
+    <div class="opts" style="margin-top:10px"><button id="dx">とじる</button></div></div>`);
+    ov.onclick=null;ov.querySelectorAll('.tabs button').forEach(b=>b.onclick=e=>{e.stopPropagation();cur=b.dataset.c;r();});
+    $('#dx').onclick=e=>{e.stopPropagation();hide();res();};};
+  r();});}
+function mapView(){return new Promise(res=>{
+  show(`<div class="win box"><div class="ttl">🗾 鹿児島の地図</div><canvas id="mapc"></canvas><div class="sub" style="margin-top:6px">★が現在地。赤い印は珠を守る迷宮、黄色は寄り道の迷宮。桜島は東の大隅半島と陸でつながっている。</div><div class="opts"><button id="mx">とじる</button></div></div>`);
+  ov.onclick=null;$('#mx').onclick=e=>{e.stopPropagation();hide();res();};
+  const c=$('#mapc'),k=c.getContext('2d'),z=8;c.width=W*z;c.height=H*z;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){k.fillStyle=COL[FIELD[y][x]];k.fillRect(x*z,y*z,z,z);}
+  k.font='bold 13px sans-serif';k.textAlign='center';
+  [['鹿児島城下',20,19],['出水',8,4],['知覧',13,31],['指宿',17,36],['枕崎',8,38],['開聞岳',12,40],['加治木',30,11],['霧島',38,8],['鹿屋',42,28],['佐多岬',40,43],['桜島',28,21],['錦江湾',24,30],['種子島',57,45],['屋久島',46,51],['奄美大島',12,52],['薩摩半島',12,22],['大隅半島',44,20],['坊津',9,34],['内之浦',45,34],['甑島',3,22],['徳之島',24,57],['沖永良部島',31,61],['与論島',37,64]]
+   .forEach(([n,x,y])=>{k.lineWidth=3;k.strokeStyle='#000';k.strokeText(n,x*z+4,y*z-2);k.fillStyle='#fff';k.fillText(n,x*z+4,y*z-2);});
+  PLACES.filter(p=>p.k==='cave'&&(p.era||'past')===(S.era||'past')).forEach(p=>{const d=DG[p.id];if(d.modern){if(!S.f[d.modern]){k.fillStyle='#4ad8ff';k.fillRect(p.x*z,p.y*z,z,z);}return;}if(d.side){const st=(S.q||{})[d.side]||0;if(st===1){k.fillStyle='#ffd84a';k.fillRect(p.x*z,p.y*z,z,z);}return;}if(d.osumi){if(S.f.koyama&&!S.f.tate){k.fillStyle='#ff3040';k.fillRect(p.x*z,p.y*z,z,z);}return;}if(p.id==='final'||!S.seals[d.seal]){k.fillStyle='#ff3040';k.fillRect(p.x*z,p.y*z,z,z);}});
+  let sx=S.x,sy=S.y;if(S.map!=='field'){const p=P(S.dg.id);sx=p.x;sy=p.y;}
+  k.font='20px sans-serif';k.fillStyle='#ffe24a';k.strokeStyle='#000';k.lineWidth=3;k.strokeText('★',sx*z+4,sy*z+8);k.fillText('★',sx*z+4,sy*z+8);
+});}
+$('#bMenu').onclick=menu;
+$('#bMap').onclick=async()=>{if(busy)return;busy=true;stopHold();await mapView();busy=false;};
+$('#bDex').onclick=async()=>{if(busy)return;busy=true;stopHold();await dexView();busy=false;};
+
+/* ================= タイトル ================= */
+async function title(){
+  busy=true;BGM.lock('title');
+  show(`<div class="title"><h1>薩摩クエスト</h1><p>〜 灰の大王と十字の珠 〜</p><div class="tface">${['hayato','ichizo','okatsu','toki','kichi'].map(k=>`<img src="${face(k)}" alt="">`).join('')}</div>
+   <button class="win" id="tNew">はじめから</button>${hasSave()?'<button class="win" id="tCon">つづきから</button>':''}
+   <p style="font-size:12px;margin-top:18px;color:#e8dcc0">十字キーで移動／町や迷宮に入る<br>記録は宿屋・お社で</p></div>`);
+  ov.onclick=null;
+  const r=await new Promise(res=>{$('#tNew').onclick=()=>res('n');const c=$('#tCon');if(c)c.onclick=()=>res('c');});
+  hide();
+  if(r==='c'&&load()){BGM.unlock();draw();busy=false;toast('旅の記録を よみこんだ');return;}
+  BGM.unlock();newGame();draw();await prologue();
+}
+['haidamari','garappa','haigarasu','sunamushi','unagi','inoshishi','shirasu','tengu','onibi','ashigaru','rocket','borei','yakuzaru','kokedama','yakushika','habu','komori','kenmun','golem','oni','tokage'].forEach(k=>{new Image().src=`img/m_${k}.webp`;});
+['hayato','ichizo','okatsu','toki','kichi','king','tono','haya'].forEach(k=>{new Image().src=face(k);new Image().src=`img/${k}.jpg`;});
+window.addEventListener('resize',resize);try{const stageRO=new ResizeObserver(()=>resize());stageRO.observe($('#stage'));}catch(e){}
+newGame();resize();title();
+}
+</script>
+</body>
+</html>
